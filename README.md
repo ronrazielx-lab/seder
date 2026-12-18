@@ -8,6 +8,12 @@ public; your tasks are stored on the phone that uses it.
 
 Install: Android Chrome → menu → *Add to Home screen* / *Install app*. iPhone Safari → Share → *Add to Home Screen*.
 
+**Android app (recommended on Android):** the same app wrapped as a real Android app, so reminders ring when the
+app is closed and after a reboot, notification buttons work, and you can **share** text from WhatsApp, Gmail or any
+app into it ("הוספה לסדר"). The project lives in `C:\Users\ronra\Android\seder-native` (see its README); the
+latest build is copied to `Seder.apk` in the Manager folder on Google Drive. Its data is separate from the web
+app's: move it with Save backup file / Load backup file.
+
 ## What you can say (Hebrew or English)
 
 | You say | What happens |
@@ -46,7 +52,11 @@ Anything else becomes a task. Areas are guessed from keywords (בריאות, כ�
 
 ## Reminders
 
-Reminders, nags, the morning plan and the evening review pop up (voice + notification with בוצע / snooze buttons)
+In the Android app, reminders, nags (one notification per nag, so they stack until you act), the morning plan
+and the evening review are Android alarms: they ring with the app closed. Tapping בוצע on the notification
+marks the task done and cancels the remaining nags.
+
+In the web app, reminders, nags, the morning plan and the evening review pop up (voice + notification with בוצע / snooze buttons)
 while the app is open or recently in the background. A web app cannot wake itself once the phone has closed it
 without a push server, so for an alarm that must ring, open the task and tap "ליומן" to add it to the phone's
 calendar with an alert.

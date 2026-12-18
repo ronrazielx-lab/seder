@@ -265,7 +265,7 @@ const STR = {
     sayAdded: (x) => `רשמתי: ${x}`, sayShop: (l) => `הוספתי לקניות: ${l}`, sayNote: 'שמרתי את הפתק',
     sayToday: (n, l) => `היום יש לך ${many(n, 'דבר אחד', 'דברים')}: ${l}`, sayNothing: 'אין לך משימות פתוחות להיום.', sayTomorrow: (n, l) => `מחר יש לך ${many(n, 'דבר אחד', 'דברים')}: ${l}`, sayNothingTomorrow: 'מחר פנוי.',
     sayShopList: (n, l) => `ברשימת הקניות ${many(n, 'פריט אחד', 'פריטים')}: ${l}`, sayShopEmpty: 'רשימת הקניות ריקה.', sayDone: (x) => `יופי, סימנתי כבוצע: ${x}`, sayNotFound: 'לא מצאתי משימה כזאת.', sayDropped: (x) => `מחקתי: ${x}`,
-    reminder: 'תזכורת', at: 'ב-'
+    reminder: 'תזכורת', at: 'ב-', fromShare: 'נשמר מתוך שיתוף. אפשר לשנות כאן.', stillOpen: 'עדיין לא סומן כבוצע', sNotifySubNative: 'תזכורות ונדנודים מצלצלים גם כשהאפליקציה סגורה.'
   },
   en: {
     app: 'Seder', today: 'Today', tasks: 'Tasks', shop: 'Shopping', notes: 'Notes', tomorrow: 'Tomorrow', yesterday: 'Yesterday',
@@ -297,7 +297,7 @@ const STR = {
     sayAdded: (x) => `Got it: ${x}`, sayShop: (l) => `Added to shopping: ${l}`, sayNote: 'Note saved',
     sayToday: (n, l) => `You have ${n} thing${n === 1 ? '' : 's'} today: ${l}`, sayNothing: 'Nothing open for today.', sayTomorrow: (n, l) => `Tomorrow you have ${n} thing${n === 1 ? '' : 's'}: ${l}`, sayNothingTomorrow: 'Tomorrow is clear.',
     sayShopList: (n, l) => `${n} item${n === 1 ? '' : 's'} on the shopping list: ${l}`, sayShopEmpty: 'The shopping list is empty.', sayDone: (x) => `Nice, marked done: ${x}`, sayNotFound: "I couldn't find that task.", sayDropped: (x) => `Deleted: ${x}`,
-    reminder: 'Reminder', at: 'at '
+    reminder: 'Reminder', at: 'at ', fromShare: 'Saved from share. Adjust it here.', stillOpen: 'Still not marked done', sNotifySubNative: 'Reminders and nags ring even when the app is closed.'
   }
 };
 const t = (k, ...a) => { const v = STR[S.settings.ui][k]; return typeof v === 'function' ? v(...a) : v; };
@@ -589,7 +589,7 @@ function handle(raw, voice) {
     return;
   }
   const it = addItem({ type: 'task', text: p.text, due: p.due, hasTime: p.hasTime, cat: p.cat });
-  const willAsk = voice && it.due == null && S.settings.askWhen && S.settings.speak && SR && window.speechSynthesis;
+  const willAsk = voice && it.due == null && S.settings.askWhen && S.settings.speak && canListen() && canSpeak();
   if (!willAsk) applyDefault(it);
   commit(); flash([it.id]);
   const label = (it.hasTime ? t('savedRem') : t('savedTask')) + (it.due != null ? ` · ${fmtDue(it)}` : '');
@@ -659,6 +659,7 @@ function runCommand(c, voice) {
 
 function setDone(it, val) {
   const prev = { ...it };
+  if (CAP && val) NNotif.cancel({ notifications: [...Array(8).keys()].map((k) => ({ id: nid(it.id, k) })) }).catch(() => {});
   it.done = val; it.doneAt = val ? Date.now() : null;
   commit(); afterTriage();
   if (val) toast(`${t('markedDone')}: ${it.text}`, [[t('undo'), () => { Object.assign(it, prev); commit(); }]]);
@@ -679,11 +680,87 @@ function afterTriage() {
   if (inReview() && !leftoverToday().length && S.meta.reviewPending) { S.meta.reviewed = dayKey(); S.meta.reviewPending = false; save(); render(); setTimeout(() => toast(t('reviewClear')), 50); }
 }
 
+/* ───────────── Android app (Capacitor) ───────────── */
+// In the Android app the same page runs in a WebView and uses the phone's own alarms, speech and sharing.
+const CAP = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.registerPlugin);
+const plug = (n) => (CAP ? window.Capacitor.registerPlugin(n) : null);
+const NSpeech = plug('SpeechRecognition'), NTTS = plug('TextToSpeech'), NNotif = plug('LocalNotifications'), NFs = plug('Filesystem'), NShare = plug('Share'), NSederShare = plug('SederShare');
+let nPerm = 'prompt';
+const nid = (id, k) => { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) | 0; return (Math.abs(h) % 100000000) * 10 + 100 + k; };
+const NICON = { smallIcon: 'ic_stat_seder', iconColor: '#2E7D6B' };
+async function nativeInit() {
+  if (!CAP) return;
+  try {
+    await NNotif.createChannel({ id: 'reminders', name: S.settings.ui === 'he' ? 'תזכורות' : 'Reminders', importance: 5, visibility: 1, vibration: true });
+    await NNotif.createChannel({ id: 'daily', name: S.settings.ui === 'he' ? 'בוקר וערב' : 'Morning and evening', importance: 4, visibility: 1 });
+    await NNotif.registerActionTypes({ types: [{ id: 'REMIND', actions: [{ id: 'done', title: t('doneBtn') }, { id: 'snooze', title: t('snooze', snoozeMin()) }, { id: 'tomorrow', title: t('tomorrowBtn') }] }] });
+    await NNotif.addListener('localNotificationActionPerformed', (a) => {
+      const id = a && a.notification && a.notification.extra && a.notification.extra.id;
+      if (id && ['done', 'snooze', 'tomorrow'].includes(a.actionId)) doAct(a.actionId, id); else go('today');
+    });
+    let p = await NNotif.checkPermissions();
+    if (p.display !== 'granted' && p.display !== 'denied') p = await NNotif.requestPermissions();
+    nPerm = p.display;
+  } catch (e) { console.warn('notifications', e); }
+  try {
+    await NSederShare.addListener('shared', (d) => { if (d && d.text) sharedIn(d.text); });
+    const r = await NSederShare.take(); if (r && r.text) sharedIn(r.text);
+  } catch (e) { console.warn('share', e); }
+  scheduleNative();
+}
+// Hands every upcoming ring (reminder + nags, morning plan, evening review) to Android's alarm clock.
+let nTimer = null;
+function scheduleNative() { if (!CAP) return; clearTimeout(nTimer); nTimer = setTimeout(scheduleNativeNow, 300); }
+async function scheduleNativeNow() {
+  try {
+    // Cancel only what is still in the future: cancelling a delivered reminder would wipe it off the screen.
+    const now = Date.now();
+    const pend = await NNotif.getPending();
+    const future = ((pend && pend.notifications) || []).filter((n) => { const at = n.schedule && n.schedule.at ? +new Date(n.schedule.at) : NaN; return !(at <= now + 500); });
+    if (future.length) await NNotif.cancel({ notifications: future.map((n) => ({ id: n.id })) });
+    const horizon = now + 21 * DAY, nag = +S.settings.nag, list = [];
+    for (const it of S.items) {
+      const rt = ringTime(it); if (rt == null || rt < 0) continue;
+      // One id per ring in the sequence (0 = first ring, 1.. = nags), so re-registering never replaces one on screen.
+      const first = it.rings || 0;
+      for (let j = first; j < 8 && (j === first || nag > 0); j++) {
+        const ts = rt + (j - first) * nag * 60000;
+        if (ts > now + 1000 && ts < horizon) list.push({ id: nid(it.id, j), title: it.text, body: j > 0 ? t('stillOpen') : (it.cat && catOf(it.cat) ? `${t('reminder')} · ${catOf(it.cat)[S.settings.ui]}` : t('reminder')), channelId: 'reminders', actionTypeId: 'REMIND', extra: { id: it.id }, schedule: { at: new Date(ts), allowWhileIdle: true }, ...NICON });
+      }
+    }
+    const open = openTasks((i) => i.due != null);
+    for (let d = 0; d < 7; d++) {
+      const day = addDays(sod(new Date()), d), end = +addDays(day, 1);
+      const n = open.filter((i) => i.due < end).length; if (!n) continue;
+      const at = (hm) => { const x = atTime(hm); x.setFullYear(day.getFullYear(), day.getMonth(), day.getDate()); return x; };
+      const m = at(S.settings.morning), e = at(S.settings.evening);
+      if (+m > now) list.push({ id: 1 + d, title: t('briefTitle'), body: t('morningNotif', n), channelId: 'daily', schedule: { at: m, allowWhileIdle: true }, ...NICON });
+      if (+e > now && !(d === 0 && S.meta.reviewed === dayKey())) list.push({ id: 11 + d, title: t('reviewTitle'), body: t('eveningNotif', n), channelId: 'daily', schedule: { at: e, allowWhileIdle: true }, ...NICON });
+    }
+    list.sort((a, b) => a.schedule.at - b.schedule.at);
+    if (list.length) await NNotif.schedule({ notifications: list.slice(0, 400) });
+  } catch (e) { console.warn('schedule', e); }
+}
+// Text shared into the app ("Share to סדר" from WhatsApp, Gmail, …): file it, then open it for a quick check.
+function sharedIn(text) {
+  text = String(text).trim().slice(0, 4000); if (!text) return;
+  let it;
+  if (text.length > 140 || text.includes('\n')) it = addItem({ type: 'note', text });
+  else {
+    const p = classify(text);
+    if (p.type === 'shop') { const made = p.items.map((x) => addItem({ type: 'shop', text: x })); commit(); go('shop'); toast(t('savedShop', made.length)); return; }
+    it = p.type === 'note' ? addItem({ type: 'note', text: p.text }) : addItem({ type: 'task', text: p.text, due: p.due, hasTime: p.hasTime, cat: p.cat });
+    if (it.type === 'task') applyDefault(it);
+  }
+  commit(); toast(t('fromShare')); openEdit(it.id);
+}
+
 /* ───────────── voice ───────────── */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null;
 function listen(opts = {}) {
   if (rec) { rec.stop(); return; }
+  if (CAP) return listenNative(opts);
   const follow = opts.followUp;
   if (!SR) { if (follow) follow(''); else { toast(t('noSpeech')); $('#capInput').focus(); } return; }
   if (window.speechSynthesis) speechSynthesis.cancel();
@@ -715,8 +792,37 @@ function listen(opts = {}) {
   rec = r;
   try { r.start(); } catch (e) { rec = null; ov.hidden = true; if (follow) follow(''); else toast(t('speechErr')); }
 }
+const canListen = () => CAP || !!SR;
+const canSpeak = () => CAP || !!window.speechSynthesis;
+async function listenNative(opts) {
+  const follow = opts.followUp;
+  try {
+    let p = await NSpeech.checkPermissions();
+    if (p.speechRecognition !== 'granted') p = await NSpeech.requestPermissions();
+    if (p.speechRecognition !== 'granted') { toast(t('micDenied')); if (follow) follow(''); return; }
+  } catch (e) {}
+  if (NTTS) NTTS.stop().catch(() => {});
+  const ov = $('#listen'); $('#heard').textContent = t('listening'); $('#listenHint').textContent = t('tapStop'); $('#orb').innerHTML = ic('mic', 48);
+  $('#listenQ').textContent = opts.question || ''; ov.dir = S.settings.voice.startsWith('he') ? 'rtl' : 'ltr'; ov.hidden = false;
+  let stopped; const stopP = new Promise((r) => { stopped = r; });
+  rec = { stop: () => { NSpeech.stop().catch(() => {}); setTimeout(() => stopped({}), 1500); } };
+  let txt = '';
+  try {
+    const r = await Promise.race([NSpeech.start({ language: S.settings.voice, maxResults: 1, partialResults: false, popup: false }), stopP, new Promise((res) => setTimeout(() => res({}), 25000))]);
+    txt = ((r && r.matches && r.matches[0]) || '').trim();
+  } catch (e) {}
+  rec = null; ov.hidden = true;
+  if (follow) return follow(txt);
+  if (txt) handle(txt, true); else toast(t('notHeard'));
+}
 function say(text, opts = {}) {
   const done = opts.onend || (() => {});
+  if (CAP && NTTS) {
+    if (!S.settings.speak && !opts.force) { done(); return; }
+    let fired = false; const fin = () => { if (!fired) { fired = true; done(); } };
+    NTTS.speak({ text, lang: HEB.test(text) ? 'he-IL' : 'en-US', rate: 1.0 }).then(fin, fin); setTimeout(fin, 4000 + text.length * 120);
+    return;
+  }
   if (!window.speechSynthesis || (!S.settings.speak && !opts.force)) { done(); return; }
   const u = new SpeechSynthesisUtterance(text);
   u.lang = HEB.test(text) ? 'he-IL' : 'en-US';
@@ -740,7 +846,16 @@ function schedule() {
   const now = Date.now(); let changed = false;
   for (const it of S.items) {
     const rt = ringTime(it); if (rt == null || rt < 0) continue;
-    if (rt <= now) { if (now - rt < 120000) setTimeout(() => ring(it.id), 0); else { it.ringAt = -1; changed = true; } continue; }
+    if (rt <= now) {
+      if (now - rt < 120000) { setTimeout(() => ring(it.id), 0); continue; }
+      // Rings missed while the app was closed (Android showed them): count them and keep the nag sequence going.
+      const nagMs = +S.settings.nag * 60000;
+      if (nagMs > 0) { const n = Math.floor((now - rt) / nagMs) + 1; it.rings = (it.rings || 0) + n; it.ringAt = it.rings < 8 ? rt + n * nagMs : -1; }
+      else it.ringAt = -1;
+      changed = true;
+      if (it.ringAt > 0) timers.push(setTimeout(() => ring(it.id), it.ringAt - now));
+      continue;
+    }
     if (rt - now < 2 ** 31 - 1) timers.push(setTimeout(() => ring(it.id), rt - now));
   }
   const today = dayKey(), m = +atTime(S.settings.morning), e = +atTime(S.settings.evening);
@@ -748,26 +863,28 @@ function schedule() {
   if (S.meta.eNotified !== today && e > now) timers.push(setTimeout(evening, e - now));
   timers.push(setTimeout(() => { schedule(); render(); }, +addDays(sod(new Date()), 1) - now + 1000));
   if (changed) save();
+  scheduleNative();
 }
 function ring(id) {
   const it = byId(id); if (!it || it.done) return;
+  const base = Math.max(ringTime(it) ?? Date.now(), Date.now() - 120000);
   it.rings = (it.rings || 0) + 1;
   const nag = +S.settings.nag;
-  it.ringAt = nag > 0 && it.rings < 8 ? Date.now() + nag * 60000 : -1;
+  it.ringAt = nag > 0 && it.rings < 8 ? base + nag * 60000 : -1;
   save(); render(); setTimeout(schedule, 0);
   toast(`⏰ ${it.text}`, [[t('doneBtn'), () => setDone(it, true)], [t('snooze', snoozeMin()), () => snooze(it)], [t('tomorrowBtn'), () => postpone(it, 1)]], 45000);
   if (document.visibilityState === 'visible') say(`${t('reminder')}: ${it.text}`);
-  notify(t('reminder'), it.text, it.id, true);
+  if (!CAP) notify(t('reminder'), it.text, it.id, true);
 }
 function morning() {
   S.meta.mNotified = dayKey(); save(); render();
   const n = leftoverToday().length;
-  if (n) notify(t('briefTitle'), t('morningNotif', n), 'morning');
+  if (n && !CAP) notify(t('briefTitle'), t('morningNotif', n), 'morning');
 }
 function evening() {
   S.meta.eNotified = dayKey(); save(); render();
   const n = leftoverToday().length;
-  if (n) notify(t('reviewTitle'), t('eveningNotif', n), 'evening');
+  if (n && !CAP) notify(t('reviewTitle'), t('eveningNotif', n), 'evening');
 }
 function notify(title, body, tag, withActions) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
@@ -784,11 +901,16 @@ function notify(title, body, tag, withActions) {
 // Notification buttons (from the service worker) and links like ?act=done&id=…
 function doAct(act, id) {
   S = load(); const it = byId(id); if (!it) return;
-  if (act === 'done') setDone(it, true); else if (act === 'snooze') snooze(it); else if (act === 'open') openEdit(id);
+  if (act === 'done') setDone(it, true); else if (act === 'snooze') snooze(it); else if (act === 'tomorrow') postpone(it, 1); else if (act === 'open') openEdit(id);
 }
 
 /* ───────────── calendar & backup files ───────────── */
-function download(content, name, type) {
+async function download(content, name, type) {
+  if (CAP) {
+    try { const w = await NFs.writeFile({ path: name, data: content, directory: 'CACHE', encoding: 'utf8' }); await NShare.share({ title: name, url: w.uri, dialogTitle: name }); }
+    catch (e) { if (!/cancel/i.test(String(e && e.message))) toast(String((e && e.message) || e)); }
+    return;
+  }
   const url = URL.createObjectURL(new Blob([content], { type }));
   const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
@@ -966,7 +1088,7 @@ function openEdit(id) {
     </div>
     <div class="btns">
       <button class="btn primary" data-act="e-save">${ic('check', 18)}${t('save')}</button>
-      ${it.type === 'task' && it.due != null ? `<button class="btn" data-act="e-cal">${ic('cal', 18)}${t('toCal')}</button>` : ''}
+      ${it.type === 'task' && it.due != null && !CAP ? `<button class="btn" data-act="e-cal">${ic('cal', 18)}${t('toCal')}</button>` : ''}
       ${it.type === 'note' ? `<button class="btn" data-act="pin" data-id="${it.id}">${ic('pin', 18)}${it.pinned ? t('unpin') : t('pin')}</button>` : ''}
       <button class="btn danger" data-act="e-del" aria-label="${t('del')}">${ic('trash', 18)}</button>
     </div></div>`;
@@ -997,13 +1119,13 @@ function openSettings() {
   const sel = (key, opts) => `<select data-set="${key}">${opts.map(([v, l]) => `<option value="${v}" ${String(st[key]) === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
   const sw = (key) => `<button class="switch" role="switch" aria-checked="${!!st[key]}" data-act="toggle-set" data-key="${key}"></button>`;
   const rowS = (label, sub, ctl) => `<div class="setrow"><span class="grow">${label}${sub ? `<small>${sub}</small>` : ''}</span>${ctl}</div>`;
-  const perm = 'Notification' in window ? Notification.permission : 'unsupported';
+  const perm = CAP ? nPerm : 'Notification' in window ? Notification.permission : 'unsupported';
   const notifCtl = perm === 'granted' ? `<span class="tag">${t('on')}</span>` : perm === 'denied' ? `<span class="tag">${t('blocked')}</span>` : perm === 'unsupported' ? '' : `<button class="linkbtn" data-act="notify">${t('enable')}</button>`;
   sheet.innerHTML = `<div class="sheet">
     <h3>${t('sTitle')}<span class="sp"></span><button class="iconbtn" data-act="e-close" aria-label="✕">${ic('x', 18)}</button></h3>
     <div class="privacy">${ic('lock', 18)}<span>${t('privacy')}</span></div>
     <div>
-      ${rowS(t('sNotify'), t('sNotifySub'), notifCtl)}
+      ${rowS(t('sNotify'), CAP ? t('sNotifySubNative') : t('sNotifySub'), notifCtl)}
       ${rowS(t('sAsk'), t('sAskSub'), sw('askWhen'))}
       ${rowS(t('sDay'), t('sDaySub'), sw('dayForAll'))}
       ${rowS(t('sNag'), t('sNagSub'), sel('nag', [['0', t('off')], ['5', t('min', 5)], ['10', t('min', 10)], ['15', t('min', 15)], ['30', t('min', 30)], ['60', t('min', 60)]]))}
@@ -1051,7 +1173,7 @@ document.addEventListener('click', (e) => {
     case 'e-cal': { const x = byId(editId); if (x) toICS(x); break; }
     case 'e-del': { const x = byId(editId); if (!x) break; const keep = S.items.slice(); removeIds([x.id]); closeSheet(); commit(); toast(t('deleted'), [[t('undo'), () => { S.items = keep; commit(); }]]); break; }
     case 'toggle-set': { const k = b.dataset.key; S.settings[k] = !S.settings[k]; save(); b.setAttribute('aria-checked', S.settings[k]); break; }
-    case 'notify': Notification.requestPermission().then(() => openSettings()); break;
+    case 'notify': if (CAP) NNotif.requestPermissions().then((p) => { nPerm = p.display; openSettings(); scheduleNative(); }).catch(() => {}); else Notification.requestPermission().then(() => openSettings()); break;
     case 'export': exportAll(); break;
     case 'import': $('#importFile').click(); break;
     case 'wipe': if (confirm(t('wipeQ'))) { S.items = []; commit(); closeSheet(); toast(t('wiped')); } break;
@@ -1074,8 +1196,8 @@ if (window.speechSynthesis) speechSynthesis.getVoices();
 if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (e) => { const d = e.data || {}; if (d.act && d.id) doAct(d.act, d.id); });
 
 /* ───────────── start ───────────── */
-if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
-schedule(); render();
+if (!CAP && 'serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+schedule(); render(); nativeInit();
 {
   const qp = new URLSearchParams(location.search);
   if (qp.get('act') && qp.get('id')) doAct(qp.get('act'), qp.get('id'));
