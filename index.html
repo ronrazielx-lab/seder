@@ -1,0 +1,1087 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F5F3EE" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12161C" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="סדר">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="עוזר אישי פרטי: משימות, תזכורות, קניות ופתקים, בדיבור. הכל נשמר רק בטלפון.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>סדר</title>
+<style>
+:root{
+  --bg:#F5F3EE; --card:#FFFFFF; --card2:#FAF8F4; --ink:#1E2430; --muted:#6B7280; --line:#E6E2D9;
+  --accent:#2E7D6B; --accent-ink:#FFFFFF; --accent-soft:#DCEFE8;
+  --late:#C8473F; --late-soft:#FBE4E1;
+  --c-task:#2E7D6B; --c-note:#C9921B; --c-shop:#D9653F;
+  --shadow:0 6px 20px rgba(30,36,48,.08); --shadow-sm:0 1px 4px rgba(30,36,48,.06);
+  --r:18px; --r-sm:12px;
+  --font:system-ui,-apple-system,"Segoe UI","Heebo","Arial Hebrew",Roboto,Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#12161C; --card:#1B2129; --card2:#20272F; --ink:#EEF1F4; --muted:#9AA4AF; --line:#2A323C;
+    --accent:#4DB39A; --accent-ink:#0B1714; --accent-soft:#18332C; --late:#F07B72; --late-soft:#3A1F1D;
+    --c-task:#4DB39A; --c-note:#E3B04B; --c-shop:#F0875F;
+    --shadow:0 6px 20px rgba(0,0,0,.35); --shadow-sm:0 1px 4px rgba(0,0,0,.3);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#12161C; --card:#1B2129; --card2:#20272F; --ink:#EEF1F4; --muted:#9AA4AF; --line:#2A323C;
+  --accent:#4DB39A; --accent-ink:#0B1714; --accent-soft:#18332C; --late:#F07B72; --late-soft:#3A1F1D;
+  --c-task:#4DB39A; --c-note:#E3B04B; --c-shop:#F0875F;
+  --shadow:0 6px 20px rgba(0,0,0,.35); --shadow-sm:0 1px 4px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:8px}
+h1,h2,h3{margin:0;text-wrap:balance}
+.ic{flex:none;display:block}
+[hidden]{display:none!important}
+
+#app{max-width:560px;margin:0 auto;min-height:100%}
+header.top{display:flex;align-items:flex-start;gap:8px;padding:calc(18px + env(safe-area-inset-top)) 18px 8px}
+header.top .ttl{flex:1;min-width:0}
+header.top .date{color:var(--muted);font-size:14px}
+header.top h1{font-size:28px;font-weight:750;letter-spacing:-.01em}
+.iconbtn{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:var(--muted);background:var(--card);box-shadow:var(--shadow-sm)}
+.iconbtn:active{transform:scale(.95)}
+.searchbar{padding:0 18px 6px}
+.searchbar input{width:100%;padding:12px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);outline:none}
+.searchbar input:focus{border-color:var(--accent)}
+
+main{padding:4px 16px calc(176px + env(safe-area-inset-bottom))}
+.summary{color:var(--muted);margin:0 2px 14px;font-size:15px}
+section.grp{margin:0 0 18px}
+section.grp>h2{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 4px 8px;display:flex;align-items:center;gap:8px}
+section.grp>h2 .n{font-weight:600;opacity:.8}
+section.grp>h2 .sp{flex:1}
+section.grp>h2 button{font-size:13px;text-transform:none;letter-spacing:0;color:var(--accent);font-weight:600}
+section.late>h2{color:var(--late)}
+ul.list{list-style:none;margin:0;padding:0;background:var(--card);border-radius:var(--r);box-shadow:var(--shadow-sm);overflow:hidden}
+.item{display:flex;align-items:center;gap:4px;border-top:1px solid var(--line);min-height:56px}
+.item:first-child{border-top:0}
+.check{width:52px;align-self:stretch;display:grid;place-items:center;flex:none}
+.check .box{width:24px;height:24px;border-radius:50%;border:2px solid var(--c-task);display:grid;place-items:center;color:transparent;transition:background .15s,color .15s}
+.t-shop .check .box{border-radius:7px;border-color:var(--c-shop)}
+.done .check .box{background:var(--c-task);color:var(--accent-ink)}
+.t-shop.done .check .box{background:var(--c-shop);color:#fff}
+.item .body{flex:1;min-width:0;text-align:start;padding:12px 14px 12px 0;display:flex;flex-direction:column;gap:2px}
+[dir="ltr"] .item .body{padding:12px 14px 12px 0}
+[dir="rtl"] .item .body{padding:12px 0 12px 14px}
+.item .txt{overflow-wrap:anywhere}
+.done .txt{text-decoration:line-through;color:var(--muted)}
+.due{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--muted)}
+.due.late{color:var(--late);font-weight:600}
+.tag{font-size:12px;color:var(--muted)}
+.notes{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.note{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow-sm);position:relative;border-top:4px solid var(--c-note);min-height:96px;display:flex}
+.note .body{flex:1;text-align:start;padding:12px 14px 30px;display:flex;flex-direction:column;gap:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.note .meta{position:absolute;bottom:8px;inset-inline-start:14px;font-size:12px;color:var(--muted)}
+.note .pin{position:absolute;bottom:2px;inset-inline-end:4px;width:34px;height:34px;display:grid;place-items:center;color:var(--muted);opacity:.55}
+.note.pinned .pin{color:var(--c-note);opacity:1}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow-sm);padding:14px 16px;display:flex;align-items:center;gap:12px;width:100%;text-align:start;margin-bottom:18px}
+.card .dot{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none}
+.card .grow{flex:1}
+.card small{display:block;color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:26px 18px 8px}
+.empty .big{font-size:17px;color:var(--ink);margin-bottom:14px}
+.examples{display:flex;flex-direction:column;gap:8px;align-items:stretch;margin-top:10px}
+.examples button{background:var(--card);border:1px dashed var(--line);border-radius:var(--r-sm);padding:10px 14px;text-align:start;color:var(--ink)}
+.examples button::before{content:"“";color:var(--accent);font-weight:700;margin-inline-end:4px}
+.examples button::after{content:"”";color:var(--accent);font-weight:700;margin-inline-start:2px}
+.ghost{display:block;margin:2px auto 0;color:var(--muted);font-size:14px;padding:10px}
+
+/* dock: capture bar + tabs */
+.dock{position:fixed;inset-inline:0;bottom:0;z-index:10;background:linear-gradient(to top,var(--bg) 78%,transparent);padding-bottom:env(safe-area-inset-bottom)}
+.dock-in{max-width:560px;margin:0 auto;padding:10px 12px 0}
+form.cap{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px;box-shadow:var(--shadow)}
+form.cap input{flex:1;min-width:0;border:0;background:none;outline:none;padding:10px 14px}
+form.cap .send{width:40px;height:40px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;flex:none}
+form.cap .send:disabled{background:var(--line);color:var(--muted)}
+nav.tabs{display:grid;grid-template-columns:1fr 1fr 84px 1fr 1fr;align-items:end;padding:6px 0 8px}
+.tab{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--muted);padding:6px 0;position:relative}
+.tab[aria-current="page"]{color:var(--accent);font-weight:650}
+.tab .badge{position:absolute;top:0;inset-inline-start:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--late);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center}
+.tab .badge.soft{background:var(--muted)}
+.mic{justify-self:center;width:66px;height:66px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;box-shadow:0 8px 22px rgba(46,125,107,.38);margin-bottom:4px}
+.mic:active{transform:scale(.95)}
+
+/* listening overlay */
+.listen{position:fixed;inset:0;z-index:30;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center}
+.orb{width:120px;height:120px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent)}50%{box-shadow:0 0 0 26px color-mix(in srgb,var(--accent) 0%,transparent)}}
+.listen .heard{font-size:22px;font-weight:600;min-height:2.6em;max-width:28ch}
+.listen .hint{color:var(--muted);font-size:14px}
+
+/* toast */
+.toast{position:fixed;inset-inline:12px;bottom:calc(158px + env(safe-area-inset-bottom));z-index:20;max-width:536px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:var(--shadow);animation:up .18s ease-out}
+.toast .msg{flex:1;min-width:0;overflow-wrap:anywhere}
+.toast button{color:var(--accent-soft);font-weight:700;padding:4px 6px}
+@keyframes up{from{transform:translateY(10px);opacity:0}}
+
+/* sheets */
+dialog{border:0;padding:0;background:var(--card);color:var(--ink);border-radius:22px 22px 0 0;width:100%;max-width:560px;margin:auto auto 0;max-height:92vh;box-shadow:var(--shadow)}
+dialog::backdrop{background:rgba(10,12,16,.45)}
+.sheet{padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+.sheet h3{font-size:19px;display:flex;align-items:center;gap:8px}
+.sheet h3 .sp{flex:1}
+.sheet label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);font-weight:600}
+.sheet textarea,.sheet input,.sheet select{border:1px solid var(--line);background:var(--card2);border-radius:12px;padding:11px 12px;color:var(--ink);font-weight:400;font-size:16px;width:100%}
+.sheet textarea{min-height:84px;resize:vertical}
+.row{display:flex;gap:10px}
+.row>*{flex:1;min-width:0}
+.seg{display:flex;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{flex:1;padding:8px;border-radius:9px;color:var(--muted);font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:var(--shadow-sm)}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.btn{padding:12px 16px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent;flex:1}
+.btn.danger{color:var(--late)}
+.linkbtn{color:var(--accent);font-weight:600;font-size:14px}
+.setrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.setrow .grow{flex:1}
+.setrow small{display:block;color:var(--muted);font-size:13px}
+.setrow select{width:auto}
+.switch{width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;flex:none;transition:background .15s}
+.switch::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:inset-inline-start .15s;box-shadow:var(--shadow-sm)}
+.switch[aria-checked="true"]{background:var(--accent)}
+.switch[aria-checked="true"]::after{inset-inline-start:23px}
+.privacy{background:var(--accent-soft);border-radius:14px;padding:12px 14px;display:flex;gap:10px;font-size:14px;line-height:1.5}
+.privacy .ic{color:var(--accent);margin-top:2px}
+.setrow input[type="time"]{width:auto;padding:8px 10px}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px}
+.cat{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
+.cat::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--cc)}
+.pp{font-size:12px;color:var(--muted)}
+.pp.bad{color:var(--late);font-weight:650}
+.tri{display:flex;gap:6px;padding-inline-end:10px;flex:none}
+.tri button{height:34px;min-width:34px;padding:0 10px;border-radius:10px;background:var(--card2);border:1px solid var(--line);font-size:13px;font-weight:650;display:grid;place-items:center}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:0 2px 14px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;padding:7px 13px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:14px;display:inline-flex;gap:6px;align-items:center}
+.chips button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips .d{width:8px;height:8px;border-radius:50%;background:var(--cc)}
+.panel{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:16px;margin-bottom:18px;border-inline-start:4px solid var(--accent)}
+.panel.night{border-inline-start-color:#6C63C9}
+.panel h3{font-size:18px;margin-bottom:2px}
+.panel p{margin:0 0 12px;color:var(--muted)}
+.panel ul.list{box-shadow:none;border:1px solid var(--line);margin-bottom:12px}
+.listen .q{font-size:15px;font-weight:700;color:var(--accent);min-height:1.2em}
+.toast{flex-wrap:wrap}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="ttl"><div class="date" id="hdrDate"></div><h1 id="hdrTitle"></h1></div>
+    <button class="iconbtn" data-act="search" id="btnSearch"></button>
+    <button class="iconbtn" data-act="settings" id="btnSettings"></button>
+  </header>
+  <div class="searchbar" id="searchBar" hidden><input id="searchInput" type="search" autocomplete="off"></div>
+  <main id="view" aria-live="polite"></main>
+</div>
+
+<div class="dock">
+  <div class="dock-in">
+    <form class="cap" id="capForm" autocomplete="off">
+      <input id="capInput" enterkeyhint="send" aria-label="">
+      <button class="send" id="capSend" type="submit" disabled></button>
+    </form>
+    <nav class="tabs" id="tabs"></nav>
+  </div>
+</div>
+
+<div class="listen" id="listen" hidden data-act="stop-listen">
+  <div class="q" id="listenQ"></div>
+  <div class="orb" id="orb"></div>
+  <div class="heard" id="heard"></div>
+  <div class="hint" id="listenHint"></div>
+</div>
+<div id="toastHost"></div>
+<dialog id="sheet"></dialog>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+
+<script>
+'use strict';
+/* ───────────── storage ───────────── */
+const KEY = 'seder.v1';
+const DEFAULTS = { ui: 'he', voice: 'he-IL', speak: true, theme: 'auto', morning: '08:00', evening: '21:00', nag: '15', askWhen: true, dayForAll: true, autoListen: false };
+let S = load();
+function load() {
+  try {
+    const x = JSON.parse(localStorage.getItem(KEY));
+    if (x && Array.isArray(x.items)) return { items: x.items, settings: { ...DEFAULTS, ...x.settings }, meta: { briefed: '', reviewed: '', ...x.meta } };
+  } catch (e) {}
+  return { items: [], settings: { ...DEFAULTS }, meta: { briefed: '', reviewed: '' } };
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+/* ───────────── text ───────────── */
+const many = (n, one, pl) => (n === 1 ? one : `${n} ${pl}`);
+const STR = {
+  he: {
+    app: 'סדר', today: 'היום', tasks: 'משימות', shop: 'קניות', notes: 'פתקים', tomorrow: 'מחר', yesterday: 'אתמול',
+    placeholder: 'כתבו או דברו…', send: 'שליחה', mic: 'דיבור', search: 'חיפוש', settings: 'הגדרות', searchPh: 'חיפוש בכל הדברים…',
+    gMorning: 'בוקר טוב', gNoon: 'צהריים טובים', gEvening: 'ערב טוב', gNight: 'לילה טוב',
+    sumToday: (n, l, d) => [n ? `${many(n, 'דבר אחד', 'דברים')} להיום` : 'אין משימות להיום', l ? `${l} באיחור` : '', d ? `✓ ${d} הושלמו היום` : ''].filter(Boolean).join(' · '),
+    late: 'באיחור', week: 'בימים הקרובים', later: 'בהמשך', someday: 'בלי תאריך', done: 'הושלמו', pinned: 'נעוצים', upcoming: 'בימים הקרובים', bought: 'נקנו', all: 'הכל',
+    shopCard: (n) => `${many(n, 'פריט אחד', 'פריטים')} ברשימת הקניות`, shopCardSub: 'הקישו כדי לפתוח',
+    emptyToday: 'היום פנוי. מה צריך לזכור?', emptyTasks: 'אין משימות פתוחות.', emptyShop: 'רשימת הקניות ריקה.', emptyNotes: 'אין פתקים עדיין.',
+    tryThese: 'לחצו על המיקרופון ותגידו למשל:', clear: 'ניקוי', showDone: (n) => `הצגת ${n} שהושלמו`, hideDone: 'הסתרת הושלמו',
+    examples: ['תזכיר לי מחר בשמונה בבוקר להתקשר לאמא', 'לקנות חלב, ביצים ולחם', 'לקבוע תור לרופא שיניים', 'פתק: מספר הרישוי של הרכב 12-345-67', 'מה יש לי היום?'],
+    savedTask: 'נשמרה משימה', savedRem: 'נקבעה תזכורת', savedNote: 'נשמר פתק', savedShop: (n) => (n === 1 ? 'נוסף לקניות' : `נוספו ${n} פריטים לקניות`),
+    undo: 'ביטול', edit: 'עריכה', markedDone: 'סומן כבוצע', deleted: 'נמחק', doneBtn: 'בוצע', tomorrowBtn: 'מחר', todayBtn: 'היום', snooze: (n) => `עוד ${n} דק׳`, snoozed: (n) => `אזכיר שוב בעוד ${n} דקות`,
+    moved: (x) => `הועבר ל: ${x}`, pp: (n) => `נדחה ×${n}`, nudge3: (n) => `זו הפעם ה-${n} שזה נדחה. אולי לפרק את זה לצעד ראשון קטן?`,
+    listening: 'מקשיב…', tapStop: 'הקישו כדי לסיים', noSpeech: 'הדפדפן הזה לא תומך בזיהוי דיבור. אפשר להקליד.', micDenied: 'אין הרשאה למיקרופון. אפשר לאשר בהגדרות האתר.', notHeard: 'לא שמעתי. נסו שוב.', speechErr: 'זיהוי הדיבור לא זמין כרגע.',
+    askWhen: 'מתי?', whenDefault: 'בסדר, שמתי את זה להיום.', whenNone: 'בסדר, בלי תאריך.', whenSet: (x) => `סגור: ${x}`,
+    tTask: 'משימה', tNote: 'פתק', tShop: 'קנייה', fText: 'מה', fDate: 'תאריך', fTime: 'שעה', fCat: 'תחום', none: 'ללא', save: 'שמירה', del: 'מחיקה', toCal: 'ליומן', pin: 'נעיצה', unpin: 'ביטול נעיצה', editTitle: 'עריכה',
+    briefTitle: 'התוכנית להיום', briefLine: (n, l, s) => [`${many(n, 'משימה אחת', 'משימות')}`, l ? `${l} מהן באיחור` : '', s ? `${s} בקניות` : ''].filter(Boolean).join(' · '), read: 'הקראה', letsGo: 'יאללה',
+    reviewTitle: 'לפני שהיום נגמר', reviewLine: (n) => `${many(n, 'נשאר דבר אחד פתוח', 'דברים נשארו פתוחים')}. מה עושים איתם?`, reviewOk: 'סגרתי את היום', reviewClear: 'היום סגור. כל הכבוד!',
+    morningNotif: (n) => `${many(n, 'דבר אחד מחכה', 'דברים מחכים')} לך היום`, eveningNotif: (n) => `${many(n, 'נשאר דבר אחד פתוח', 'דברים נשארו פתוחים')} מהיום`,
+    sTitle: 'הגדרות', sUi: 'שפת ממשק', sVoice: 'שפת דיבור', sVoiceSub: 'השפה שבה המיקרופון מקשיב', sSpeak: 'תשובות בקול', sSpeakSub: 'הקראת אישור ותזכורות', sTheme: 'מראה', auto: 'אוטומטי', light: 'בהיר', dark: 'כהה',
+    sFollow: 'מעקב', sAsk: 'לשאול "מתי?"', sAskSub: 'כשאומרים משימה בלי זמן', sDay: 'לכל משימה יש יום', sDaySub: 'משימה בלי תאריך נכנסת להיום, כדי שלא תישכח', sNag: 'נדנוד', sNagSub: 'כל כמה זמן להזכיר שוב עד שמסמנים בוצע', off: 'כבוי', min: (n) => `${n} דק׳`,
+    sMorning: 'התוכנית להיום', sMorningSub: 'מתי לקבל סיכום בוקר', sEvening: 'סגירת יום', sEveningSub: 'מתי לעבור על מה שנשאר פתוח', sAuto: 'להקשיב מיד בפתיחה', sAutoSub: 'המיקרופון נפתח כשנכנסים לאפליקציה',
+    sNotify: 'התראות', sNotifySub: 'תזכורות קופצות כשהאפליקציה פתוחה או ברקע. לתזכורת שתצלצל תמיד, "ליומן".', on: 'פעילות', enable: 'הפעלה', blocked: 'חסומות בדפדפן',
+    sBackup: 'גיבוי', sBackupSub: (n) => `${n} פריטים שמורים בטלפון הזה`, exp: 'שמירת קובץ גיבוי', imp: 'שחזור מקובץ', wipe: 'מחיקת הכל',
+    wipeQ: 'למחוק את כל המשימות, הפתקים והקניות מהטלפון הזה? אי אפשר לבטל את זה.', wiped: 'הכל נמחק', imported: (n) => `שוחזרו ${n} פריטים`, badFile: 'הקובץ לא נראה כמו גיבוי של סדר',
+    privacy: 'הכל נשמר רק בטלפון הזה: אין שרת, אין חשבון, ושום דבר לא נשלח מהאפליקציה. שימו לב: את זיהוי הדיבור מבצע הדפדפן (בכרום זה שירות של Google), אז דברים רגישים במיוחד עדיף להקליד.',
+    noResults: 'לא נמצא כלום', results: 'תוצאות',
+    sayAdded: (x) => `רשמתי: ${x}`, sayShop: (l) => `הוספתי לקניות: ${l}`, sayNote: 'שמרתי את הפתק',
+    sayToday: (n, l) => `היום יש לך ${many(n, 'דבר אחד', 'דברים')}: ${l}`, sayNothing: 'אין לך משימות פתוחות להיום.', sayTomorrow: (n, l) => `מחר יש לך ${many(n, 'דבר אחד', 'דברים')}: ${l}`, sayNothingTomorrow: 'מחר פנוי.',
+    sayShopList: (n, l) => `ברשימת הקניות ${many(n, 'פריט אחד', 'פריטים')}: ${l}`, sayShopEmpty: 'רשימת הקניות ריקה.', sayDone: (x) => `יופי, סימנתי כבוצע: ${x}`, sayNotFound: 'לא מצאתי משימה כזאת.', sayDropped: (x) => `מחקתי: ${x}`,
+    reminder: 'תזכורת', at: 'ב-'
+  },
+  en: {
+    app: 'Seder', today: 'Today', tasks: 'Tasks', shop: 'Shopping', notes: 'Notes', tomorrow: 'Tomorrow', yesterday: 'Yesterday',
+    placeholder: 'Type or speak…', send: 'Send', mic: 'Speak', search: 'Search', settings: 'Settings', searchPh: 'Search everything…',
+    gMorning: 'Good morning', gNoon: 'Good afternoon', gEvening: 'Good evening', gNight: 'Good night',
+    sumToday: (n, l, d) => [n ? `${n} thing${n === 1 ? '' : 's'} for today` : 'Nothing due today', l ? `${l} overdue` : '', d ? `✓ ${d} done today` : ''].filter(Boolean).join(' · '),
+    late: 'Overdue', week: 'Next few days', later: 'Later', someday: 'No date', done: 'Done', pinned: 'Pinned', upcoming: 'Coming up', bought: 'Bought', all: 'All',
+    shopCard: (n) => `${n} item${n === 1 ? '' : 's'} on the shopping list`, shopCardSub: 'Tap to open',
+    emptyToday: 'Your day is clear. What should I remember?', emptyTasks: 'No open tasks.', emptyShop: 'The shopping list is empty.', emptyNotes: 'No notes yet.',
+    tryThese: 'Tap the mic and say, for example:', clear: 'Clear', showDone: (n) => `Show ${n} done`, hideDone: 'Hide done',
+    examples: ['Remind me tomorrow at 8am to call mom', 'Buy milk, eggs and bread', 'Book a dentist appointment', 'Note: the car plate number is 12-345-67', "What's on today?"],
+    savedTask: 'Task saved', savedRem: 'Reminder set', savedNote: 'Note saved', savedShop: (n) => (n === 1 ? 'Added to shopping' : `Added ${n} items to shopping`),
+    undo: 'Undo', edit: 'Edit', markedDone: 'Marked done', deleted: 'Deleted', doneBtn: 'Done', tomorrowBtn: 'Tomorrow', todayBtn: 'Today', snooze: (n) => `+${n} min`, snoozed: (n) => `I'll remind you again in ${n} minutes`,
+    moved: (x) => `Moved to ${x}`, pp: (n) => `Postponed ×${n}`, nudge3: (n) => `That's postponement number ${n}. Maybe break it into a smaller first step?`,
+    listening: 'Listening…', tapStop: 'Tap to finish', noSpeech: "This browser can't do speech recognition. You can type instead.", micDenied: 'Microphone permission is blocked. Allow it in the site settings.', notHeard: "I didn't catch that. Try again.", speechErr: 'Speech recognition is unavailable right now.',
+    askWhen: 'When?', whenDefault: "OK, I've put it on today.", whenNone: 'OK, no date.', whenSet: (x) => `Set for ${x}`,
+    tTask: 'Task', tNote: 'Note', tShop: 'Shopping', fText: 'What', fDate: 'Date', fTime: 'Time', fCat: 'Area', none: 'None', save: 'Save', del: 'Delete', toCal: 'Calendar', pin: 'Pin', unpin: 'Unpin', editTitle: 'Edit',
+    briefTitle: "Today's plan", briefLine: (n, l, s) => [`${n} task${n === 1 ? '' : 's'}`, l ? `${l} overdue` : '', s ? `${s} to buy` : ''].filter(Boolean).join(' · '), read: 'Read it', letsGo: "Let's go",
+    reviewTitle: 'Before the day ends', reviewLine: (n) => `${n} thing${n === 1 ? ' is' : 's are'} still open. What should happen to ${n === 1 ? 'it' : 'them'}?`, reviewOk: "I'm done for today", reviewClear: 'Day closed. Well done!',
+    morningNotif: (n) => `${n} thing${n === 1 ? '' : 's'} waiting for you today`, eveningNotif: (n) => `${n} thing${n === 1 ? '' : 's'} still open from today`,
+    sTitle: 'Settings', sUi: 'Language', sVoice: 'Voice language', sVoiceSub: 'The language the mic listens for', sSpeak: 'Spoken replies', sSpeakSub: 'Read confirmations and reminders aloud', sTheme: 'Appearance', auto: 'Auto', light: 'Light', dark: 'Dark',
+    sFollow: 'Follow-through', sAsk: 'Ask "when?"', sAskSub: 'When you say a task without a time', sDay: 'Every task gets a day', sDaySub: "Undated tasks go on today so they don't get lost", sNag: 'Nagging', sNagSub: 'How often to remind again until you mark it done', off: 'Off', min: (n) => `${n} min`,
+    sMorning: "Today's plan", sMorningSub: 'When to get the morning summary', sEvening: 'Close the day', sEveningSub: 'When to go over what is still open', sAuto: 'Listen on open', sAutoSub: 'The mic starts when you open the app',
+    sNotify: 'Notifications', sNotifySub: 'Reminders pop up while the app is open or in the background. For an alarm that always rings, use "Calendar".', on: 'On', enable: 'Turn on', blocked: 'Blocked in browser',
+    sBackup: 'Backup', sBackupSub: (n) => `${n} items stored on this phone`, exp: 'Save backup file', imp: 'Restore from file', wipe: 'Delete everything',
+    wipeQ: 'Delete all tasks, notes and shopping items from this phone? This cannot be undone.', wiped: 'Everything deleted', imported: (n) => `Restored ${n} items`, badFile: "That file doesn't look like a Seder backup",
+    privacy: "Everything stays on this phone: no server, no account, and the app sends nothing anywhere. Note: speech recognition is done by your browser (in Chrome that's a Google service), so type anything especially sensitive.",
+    noResults: 'Nothing found', results: 'Results',
+    sayAdded: (x) => `Got it: ${x}`, sayShop: (l) => `Added to shopping: ${l}`, sayNote: 'Note saved',
+    sayToday: (n, l) => `You have ${n} thing${n === 1 ? '' : 's'} today: ${l}`, sayNothing: 'Nothing open for today.', sayTomorrow: (n, l) => `Tomorrow you have ${n} thing${n === 1 ? '' : 's'}: ${l}`, sayNothingTomorrow: 'Tomorrow is clear.',
+    sayShopList: (n, l) => `${n} item${n === 1 ? '' : 's'} on the shopping list: ${l}`, sayShopEmpty: 'The shopping list is empty.', sayDone: (x) => `Nice, marked done: ${x}`, sayNotFound: "I couldn't find that task.", sayDropped: (x) => `Deleted: ${x}`,
+    reminder: 'Reminder', at: 'at '
+  }
+};
+const t = (k, ...a) => { const v = STR[S.settings.ui][k]; return typeof v === 'function' ? v(...a) : v; };
+const loc = () => (S.settings.ui === 'he' ? 'he-IL' : 'en-GB');
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ───────────── areas (auto-categories) ───────────── */
+const CATS = [
+  { id: 'health', he: 'בריאות', en: 'Health', c: '#D9534F', kw: 'רופא רופאה תור קופת_חולים מכבי כללית מאוחדת לאומית תרופה תרופות מרשם בדיקה בדיקות שיניים אימון כושר פיזיותרפיה doctor dentist appointment pharmacy prescription pills medicine checkup gym workout therapy' },
+  { id: 'money', he: 'כסף', en: 'Money', c: '#2E9E5B', kw: 'לשלם תשלום תשלומים חשבון חשבונית ארנונה חשמל בנק משכנתא ביטוח מס מיסים החזר העברה כסף אשראי הלוואה pay bill bills invoice bank mortgage insurance tax taxes refund transfer money rent loan credit' },
+  { id: 'car', he: 'רכב', en: 'Car', c: '#E08A2E', kw: 'רכב אוטו טסט מוסך דלק צמיג צמיגים רישיון חניה car garage mechanic fuel tires tyres parking oil_change' },
+  { id: 'work', he: 'עבודה', en: 'Work', c: '#3B7DD8', kw: 'עבודה פגישה ישיבה מייל אימייל לקוח לקוחות דוח מצגת בוס מנהל פרויקט דדליין הצעת_מחיר חוזה work meeting email client report deck slides presentation boss manager project deadline proposal contract' },
+  { id: 'family', he: 'משפחה', en: 'Family', c: '#D9649A', kw: 'ניל גן ילד ילדה ילדים אמא אבא סבתא סבא אחי אחותי אשתי בעלי יום_הולדת משפחה חיתולים neil kid kids daycare mom dad grandma grandpa wife husband birthday family diapers' },
+  { id: 'home', he: 'בית', en: 'Home', c: '#8B6FD6', kw: 'לנקות ניקיון כביסה כלים לתקן תיקון טכנאי אינסטלטור חשמלאי נורה זבל מזגן בית דירה גינה עציצים מדיח לסדר clean laundry dishes fix repair plumber electrician bulb trash garbage home house garden plants vacuum' },
+  { id: 'errands', he: 'סידורים', en: 'Errands', c: '#7A8796', kw: 'דואר חבילה להחזיר לאסוף להזמין משלוח לחדש דרכון תעודת_זהות post_office package parcel return pick_up renew passport' }
+].map((c) => ({ ...c, kw: c.kw.split(' ').map((k) => k.replace(/_/g, ' ')) }));
+const catOf = (id) => CATS.find((c) => c.id === id);
+function guessCat(text) {
+  const n = norm(text), words = n.split(' ');
+  for (const c of CATS) for (const k of c.kw) {
+    if (k.includes(' ')) { if (n.includes(k)) return c.id; continue; }
+    for (const w of words) {
+      const cands = HEB.test(w) ? [w, w.replace(/^[והלבשמכ]/, ''), w.replace(/^[והלבשמכ]{2}/, '')] : [w, w.replace(/s$/, ''), w.replace(/es$/, '')];
+      if (cands.some((x) => x === k || (k.length >= 5 && x.startsWith(k)))) return c.id;
+    }
+  }
+  return null;
+}
+
+/* ───────────── icons (Lucide, ISC) ───────────── */
+const P = {
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  tasks: '<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8M13 12h8M13 18h8"/>',
+  cart: '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
+  note: '<path d="M15.5 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z"/><path d="M15 3v6h6"/>',
+  mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  sliders: '<path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>',
+  up: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
+  pin: '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  cal: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4"/>',
+  trash: '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+  volume: '<path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 18.4a9 9 0 0 0 0-12.7"/>'
+};
+const ic = (n, s = 22) => `<svg class="ic" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
+
+/* ───────────── dates ───────────── */
+const DAY = 864e5;
+const sod = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const dayDiff = (ms) => Math.round((sod(ms) - sod(Date.now())) / DAY);
+const pad2 = (n) => String(n).padStart(2, '0');
+const hhmm = (d) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const atTime = (str) => { const [h, m] = String(str).split(':').map(Number); const d = new Date(); d.setHours(h || 0, m || 0, 0, 0); return d; };
+function nextDow(dow) { const today = sod(new Date()); let n = (dow - today.getDay() + 7) % 7; if (n === 0) n = 7; return addDays(today, n); }
+function mkDate(d, m, y) {
+  const now = new Date(); let yr = y ? +y : now.getFullYear(); if (yr < 100) yr += 2000;
+  if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+  let x = new Date(yr, m - 1, d); if (!y && x < sod(now)) x = new Date(yr + 1, m - 1, d); return x;
+}
+function fmtDue(it) {
+  const d = new Date(it.due), diff = dayDiff(it.due);
+  let day;
+  if (diff === 0) day = t('today'); else if (diff === 1) day = t('tomorrow'); else if (diff === -1) day = t('yesterday');
+  else if (diff > 1 && diff < 7) day = new Intl.DateTimeFormat(loc(), { weekday: 'long' }).format(d);
+  else day = new Intl.DateTimeFormat(loc(), { day: 'numeric', month: 'short' }).format(d);
+  return it.hasTime ? `${day} ${hhmm(d)}` : day;
+}
+const isLate = (it) => !it.done && it.due != null && (it.hasTime ? it.due < Date.now() : it.due < +sod(new Date()));
+
+/* ───────────── understanding what was said ───────────── */
+const HEB = /[\u0590-\u05FF]/;
+const HE_NUM = { 'אחת עשרה': 11, 'אחד עשר': 11, 'שתים עשרה': 12, 'שתיים עשרה': 12, 'שנים עשר': 12, 'אחת': 1, 'אחד': 1, 'שתיים': 2, 'שתים': 2, 'שניים': 2, 'שלוש': 3, 'שלושה': 3, 'ארבע': 4, 'ארבעה': 4, 'חמש': 5, 'חמישה': 5, 'שש': 6, 'שישה': 6, 'שבע': 7, 'שבעה': 7, 'שמונה': 8, 'תשע': 9, 'תשעה': 9, 'עשר': 10, 'עשרה': 10 };
+const HE_NUM_RE = Object.keys(HE_NUM).sort((a, b) => b.length - a.length).join('|');
+const EN_NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, a: 1, an: 1 };
+const num = (s) => (/^\d+$/.test(s) ? +s : (HE_NUM[s] ?? EN_NUM[String(s).toLowerCase()]));
+const HE_DOW = { 'ראשון': 0, 'שני': 1, 'שלישי': 2, 'רביעי': 3, 'חמישי': 4, 'שישי': 5, 'שבת': 6 };
+const EN_DOW = { sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6 };
+const HE_TIME_WORD = new RegExp(`\\s(?:בשעה\\s+|ב)(${HE_NUM_RE})(\\s+ו?חצי|\\s+ורבע)?(?=\\s)`);
+const HE_IN = new RegExp(`\\sבעוד\\s+(חצי שעה|רבע שעה|שעתיים|יומיים|שבועיים|דקה|שעה|יום|שבוע|(\\d+|${HE_NUM_RE})\\s*(דקות|דקה|שעות|שעה|ימים|יום|שבועות|שבוע))(?=\\s)`);
+
+// Finds a date/time in free text, removes it, and returns {due, hasTime, text}.
+function parseWhen(input, he) {
+  let s = ' ' + input.replace(/([,!?;])/g, ' $1 ').replace(/\.(\s|$)/g, ' . ') + ' ';
+  const now = new Date(), today = sod(now);
+  let day = null, h = null, m = 0, mer = null, partH = null, rel = null;
+  const take = (re, fn) => { const mm = s.match(re); if (!mm) return false; if (fn(mm) === false) return false; s = s.replace(mm[0], ' '); return true; };
+  const setTime = (hh, mi) => { hh = +hh; mi = +(mi || 0); if (hh > 23 || mi > 59) return false; h = hh; m = mi; };
+  const half = (x) => (!x ? 0 : /חצי/.test(x) ? 30 : 15);
+
+  if (he) {
+    take(HE_IN, (mm) => {
+      const fixed = { 'חצי שעה': 30, 'רבע שעה': 15, 'שעתיים': 120, 'יומיים': 2880, 'שבועיים': 20160, 'דקה': 1, 'שעה': 60, 'יום': 1440, 'שבוע': 10080 };
+      let mins = fixed[mm[1]];
+      if (mins == null) { const u = mm[3]; mins = num(mm[2]) * (u.startsWith('דק') ? 1 : u.startsWith('שע') ? 60 : u.startsWith('שב') ? 10080 : 1440); }
+      if (mins >= 1440) day = addDays(today, Math.round(mins / 1440)); else rel = +now + mins * 60000;
+    });
+    take(/\s(?:ב|ל)?[-־]?(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?(?=\s)/, (mm) => { const d = mkDate(+mm[1], +mm[2], mm[3]); if (!d) return false; day = d; });
+    take(/\s(?:ב|ל)?מחרתיים(?=\s)/, () => { day = addDays(today, 2); });
+    take(/\s(?:עד\s+)?(?:ב|ל)?מחר(?=\s)/, () => { day = addDays(today, 1); });
+    take(/\s(?:עד\s+)?(?:ב|ל)?היום(?=\s)/, () => { day = today; });
+    take(/\s(?:ב|ל)?הערב(?=\s)/, () => { day = day || today; partH = 20; mer = 'pm'; });
+    take(/\s(?:ב|ל)?הלילה(?=\s)/, () => { day = day || today; partH = 22; mer = 'pm'; });
+    take(/\s(?:ב|ל)?שבוע\s+הבא(?=\s)/, () => { day = addDays(today, 7); });
+    take(/\s(?:ב|ל)?(?:סוף\s+השבוע|סופ"?ש)(?=\s)/, () => { day = nextDow(5); });
+    take(/\s(?:עד\s+)?(?:ב|ל)?יום\s+(ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת)(?:\s+הבא)?(?=\s)/, (mm) => { day = nextDow(HE_DOW[mm[1]]); });
+    take(/\s(?:עד\s+)?(?:ב|ל)?שבת(?:\s+הבאה)?(?=\s)/, () => { day = nextDow(6); });
+    take(/\s(?:בשעה\s*|ב[-־]?\s?|עד\s+)(\d{1,2})(?::(\d{2}))?(\s+ו?חצי|\s+ורבע)?(?=\s)/, (mm) => setTime(mm[1], mm[2] || half(mm[3])));
+    if (h == null) take(/\s(\d{1,2}):(\d{2})(?=\s)/, (mm) => setTime(mm[1], mm[2]));
+    if (h == null) take(HE_TIME_WORD, (mm) => setTime(HE_NUM[mm[1]], half(mm[2])));
+    take(/\s(?:ב)?בוקר(?=\s)/, () => { mer = 'am'; partH = partH ?? 9; });
+    take(/\s(?:אחר\s+הצהריים|אחרי\s+הצהריים|אחה"צ)(?=\s)/, () => { mer = 'pm'; partH = 16; });
+    take(/\s(?:ב)?צהריים(?=\s)/, () => { mer = mer || 'noon'; partH = 13; });
+    take(/\sבערב(?=\s)/, () => { mer = 'pm'; partH = 19; });
+    take(/\sבלילה(?=\s)/, () => { mer = 'pm'; partH = 22; });
+  } else {
+    take(/\sin\s+(half an hour|an hour|a minute|a day|a week|(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+(minutes?|mins?|hours?|hrs?|days?|weeks?))(?=\s)/i, (mm) => {
+      const fixed = { 'half an hour': 30, 'an hour': 60, 'a minute': 1, 'a day': 1440, 'a week': 10080 };
+      let mins = fixed[mm[1].toLowerCase()];
+      if (mins == null) { const u = mm[3].toLowerCase(); mins = num(mm[2]) * (u.startsWith('m') ? 1 : u.startsWith('h') ? 60 : u.startsWith('w') ? 10080 : 1440); }
+      if (mins >= 1440) day = addDays(today, Math.round(mins / 1440)); else rel = +now + mins * 60000;
+    });
+    take(/\s(?:on\s+|by\s+)?(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?(?=\s)/i, (mm) => { const d = mkDate(+mm[1], +mm[2], mm[3]); if (!d) return false; day = d; });
+    take(/\s(?:the\s+)?day\s+after\s+tomorrow(?=\s)/i, () => { day = addDays(today, 2); });
+    take(/\s(?:by\s+|for\s+|until\s+|till\s+)?tomorrow(?=\s)/i, () => { day = addDays(today, 1); });
+    take(/\s(?:by\s+|for\s+|later\s+)?today(?=\s)/i, () => { day = today; });
+    take(/\stonight(?=\s)/i, () => { day = day || today; partH = 20; mer = 'pm'; });
+    take(/\s(?:next|in\s+a)\s+week(?=\s)/i, () => { day = addDays(today, 7); });
+    take(/\s(?:this\s+|on\s+the\s+|over\s+the\s+|at\s+the\s+)?weekend(?=\s)/i, () => { day = nextDow(6); });
+    take(/\s(?:by\s+|on\s+|next\s+|this\s+|until\s+)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)(?=\s)/i, (mm) => { day = nextDow(EN_DOW[mm[1].toLowerCase()]); });
+    take(/\s(?:at\s+|by\s+)?(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)(?=\s)/i, (mm) => { mer = /^a/i.test(mm[3]) ? 'am' : 'pm'; return setTime(mm[1], mm[2]); });
+    if (h == null) take(/\s(?:at|by)\s+(\d{1,2})(?::(\d{2}))?(?=\s)/i, (mm) => setTime(mm[1], mm[2]));
+    if (h == null) take(/\s(\d{1,2}):(\d{2})(?=\s)/, (mm) => setTime(mm[1], mm[2]));
+    if (h == null) take(/\s(?:at|by)\s+(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?:\s+(thirty|fifteen|forty[- ]five))?(?=\s)/i, (mm) => setTime(EN_NUM[mm[1].toLowerCase()], mm[2] ? ({ thirty: 30, fifteen: 15 }[mm[2].toLowerCase()] ?? 45) : 0));
+    if (h == null) take(/\s(?:at\s+)?noon(?=\s)/i, () => { h = 12; mer = 'noon'; });
+    take(/\s(?:in\s+the|this)\s+morning(?=\s)/i, () => { mer = 'am'; partH = partH ?? 9; });
+    take(/\s(?:in\s+the|this)\s+afternoon(?=\s)/i, () => { mer = 'pm'; partH = 15; });
+    take(/\s(?:in\s+the|this)\s+evening(?=\s)/i, () => { mer = 'pm'; partH = 19; });
+    take(/\sat\s+night(?=\s)/i, () => { mer = 'pm'; partH = 22; });
+  }
+
+  let due = null, hasTime = false;
+  if (rel != null) { due = rel; hasTime = true; }
+  else {
+    if (h != null) {
+      if (mer === 'pm' && h < 12) h += 12;
+      else if (mer === 'am' && h === 12) h = 0;
+      else if (!mer && h >= 1 && h <= 6) h += 12; // "at 5" almost always means 17:00
+    } else if (partH != null) { h = partH; m = 0; }
+    if (h != null) {
+      let d = new Date(day || today); d.setHours(h, m, 0, 0);
+      if (!day && d <= now) d = addDays(d, 1);
+      due = +d; hasTime = true;
+    } else if (day) { due = +day; }
+  }
+  return { due, hasTime, text: tidy(s, he) };
+}
+function tidy(s, he) {
+  s = s.replace(/\s+([,!?;.:])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+  s = s.replace(/^[,.;:!?\-–\s]+/, '').replace(/[,;:\-–\s]+$/, '');
+  s = he ? s.replace(/\s(?:ב|ל|של|עד|את)$/, '') : s.replace(/\s(?:at|on|by|in|for|to|until|till)$/i, '').replace(/^(?:to|and)\s+/i, '');
+  s = s.replace(/[.,]$/, '').trim();
+  if (!he && s) s = s[0].toUpperCase() + s.slice(1);
+  return s;
+}
+
+const HE_RULES = [
+  [/^(?:תוסיף|תוסיפי|להוסיף|תכניס|תכניסי|תרשום|תרשמי)\s+(.+?)\s+(?:לרשימת\s+(?:ה)?קניות|לקניות|לסופר)[.!]?$/s, 'shop'],
+  [/^(?:צריך\s+|צריכים\s+|צריכה\s+|צריך\s+גם\s+)?(?:לקנות|תקנה|תקני|קניות|לסופר)[:\s,]+(.+)$/s, 'shop'],
+  [/^(?:תזכיר|תזכירי)\s+לי\s+(.+)$/s, 'task', true],
+  [/^תזכורת[:\s,]+(.+)$/s, 'task', true],
+  [/^(?:תרשום\s+לי|תרשמי\s+לי|פתק|הערה|רעיון|תרשום|תרשמי|רשום|לרשום)[:\s,]+(.+)$/s, 'note'],
+  [/^(?:תזכור|תזכרי|לזכור)\s+ש(.+)$/s, 'note'],
+  [/^(?:משימה|לעשות)[:\s,]+(.+)$/s, 'task']
+];
+const EN_RULES = [
+  [/^add\s+(.+?)\s+to\s+(?:the\s+|my\s+)?(?:shopping|grocery|groceries)(?:\s+list)?[.!]?$/is, 'shop'],
+  [/^(?:i\s+|we\s+)?(?:need\s+to\s+buy|have\s+to\s+buy|buy|shopping|groceries)[:\s,]+(.+)$/is, 'shop'],
+  [/^remind\s+me\s+(?:to\s+)?(.+)$/is, 'task', true],
+  [/^reminder[:\s,]+(.+)$/is, 'task', true],
+  [/^(?:note|idea|write\s+down|jot\s+down)[:\s,]+(?:that\s+)?(.+)$/is, 'note'],
+  [/^remember\s+(?:that\s+)?(.+)$/is, 'note'],
+  [/^(?:task|todo|to-do|to\s+do)[:\s,]+(.+)$/is, 'task'],
+  [/^(?:i\s+)?(?:need\s+to|have\s+to|must|should)\s+(.+)$/is, 'task']
+];
+
+function classify(raw) {
+  const he = HEB.test(raw);
+  let s = raw.trim(), type = 'task', remind = false;
+  for (const [re, ty, rem] of he ? HE_RULES : EN_RULES) {
+    const mm = s.match(re);
+    if (mm) { type = ty; remind = !!rem; s = mm[1].trim(); break; }
+  }
+  if (type === 'shop') {
+    s = s.replace(/[.!]+$/, '');
+    let parts = s.split(/\s*[,،]\s*|\s+and\s+|\s+וגם\s+|\s*\+\s*/i);
+    if (he && parts.length === 1) {
+      const w = s.split(/\s+/);
+      if (w.length >= 2 && w.length <= 8 && /^ו\S{2,}/.test(w[w.length - 1])) parts = w;
+    }
+    parts = parts.map((p) => p.trim().replace(/^ו(?=\S{2,})/, '')).filter(Boolean);
+    return { type, items: parts.length ? parts : [s] };
+  }
+  if (type === 'note') return { type, text: s.replace(/^(\p{Ll})/u, (c) => c.toUpperCase()) };
+  const w = parseWhen(s, he);
+  let { due, hasTime } = w;
+  if (remind && due != null && !hasTime) { const d = new Date(due); d.setHours(9, 0, 0, 0); due = +d; hasTime = true; if (due < Date.now()) due = Date.now() + 36e5; }
+  const text = w.text || s;
+  return { type, text, due, hasTime, remind, cat: guessCat(text) };
+}
+
+function command(raw) {
+  const s = raw.trim().replace(/[?.!]+$/, '').trim();
+  let mm;
+  if (HEB.test(s)) {
+    if (/^מה\s+(?:יש\s+(?:לי\s+)?|עומד\s+)?(?:על\s+הפרק\s+)?(?:ל)?היום$/.test(s) || /^מה\s+(?:יש\s+לי|על\s+הפרק|התוכנית|הלו"ז|הלוז)(?:\s+(?:ל)?היום)?$/.test(s) || /^(?:מה\s+)?התוכנית\s+(?:ל)?היום$/.test(s) || /^מה\s+נשאר(?:\s+(?:לי|להיום|לעשות|היום))*$/.test(s)) return { cmd: 'today' };
+    if (/^מה\s+(?:יש\s+(?:לי\s+)?)?(?:על\s+הפרק\s+)?(?:ל)?מחר$/.test(s)) return { cmd: 'tomorrow' };
+    if (/^מה\s+(?:יש\s+)?(?:צריך\s+)?(?:ב|ל)?(?:רשימת\s+(?:ה)?קניות|לקנות|קניות|בסופר)$/.test(s)) return { cmd: 'shop' };
+    if ((mm = s.match(/^(?:סיימתי|עשיתי|בוצע|גמרתי|סמן\s+כבוצע)[:\s]+(?:את\s+)?(.+)$/))) return { cmd: 'done', q: mm[1] };
+    if ((mm = s.match(/^(?:קניתי|קנינו)[:\s]+(?:את\s+)?(.+)$/))) return { cmd: 'bought', q: mm[1] };
+    if ((mm = s.match(/^(?:תדחה|תדחי|דחה|לדחות|תזיז|תזיזי|להזיז|תעביר|תעבירי)\s+(?:את\s+)?(.+)$/))) return { cmd: 'move', q: mm[1] };
+    if ((mm = s.match(/^(?:תמחק|תמחקי|למחוק|מחק|תבטל|תבטלי)\s+(?:את\s+)?(.+)$/))) return { cmd: 'drop', q: mm[1] };
+  } else {
+    if (/^(?:what(?:'s|\s+is|\s+do\s+i\s+have)?\s+(?:on\s+)?(?:for\s+)?(?:my\s+)?(?:plan\s+)?(?:for\s+)?today|what's\s+on(?:\s+today)?|my\s+day|today's\s+plan|what\s+do\s+i\s+have|what(?:'s|\s+is)\s+left(?:\s+for\s+today|\s+today)?)$/i.test(s)) return { cmd: 'today' };
+    if (/^(?:what(?:'s|\s+is|\s+do\s+i\s+have)?\s+(?:on\s+)?(?:for\s+)?tomorrow)$/i.test(s)) return { cmd: 'tomorrow' };
+    if (/^(?:what(?:'s|\s+is)?\s+on\s+(?:the\s+|my\s+)?(?:shopping|grocery)\s+list|what\s+do\s+(?:i|we)\s+need\s+to\s+buy|shopping\s+list)$/i.test(s)) return { cmd: 'shop' };
+    if ((mm = s.match(/^(?:i\s+)?(?:finished|done\s+with|did|completed|mark\s+done|i'm\s+done\s+with)\s+(.+)$/i))) return { cmd: 'done', q: mm[1] };
+    if ((mm = s.match(/^(?:i\s+|we\s+)?(?:bought|got)\s+(?:the\s+)?(.+)$/i))) return { cmd: 'bought', q: mm[1] };
+    if ((mm = s.match(/^(?:postpone|push|move|reschedule|snooze)\s+(.+)$/i))) return { cmd: 'move', q: mm[1] };
+    if ((mm = s.match(/^(?:delete|remove|cancel|drop|forget)\s+(.+)$/i))) return { cmd: 'drop', q: mm[1] };
+  }
+  return null;
+}
+
+const norm = (x) => String(x).toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+const stem = (w) => w.replace(/^(?:ו|ה|ל|ב|ש|מ|כ)(?=[\u0590-\u05FF]{2,})/, '').replace(/^(the|a|an|to|my)$/, '');
+function findBest(q, pool) {
+  const qw = norm(q).split(' ').map(stem).filter((w) => w.length > 1);
+  if (!qw.length) return null;
+  let best = null, bs = 0;
+  for (const it of pool) {
+    const iw = norm(it.text).split(' ').map(stem).filter(Boolean);
+    let sc = 0;
+    for (const w of qw) { if (iw.includes(w)) sc += 1; else if (iw.some((x) => x.length > 2 && w.length > 2 && (x.includes(w) || w.includes(x)))) sc += 0.6; }
+    const score = sc / qw.length;
+    if (score > bs) { bs = score; best = it; }
+  }
+  return bs >= 0.5 ? best : null;
+}
+
+/* ───────────── items ───────────── */
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const byId = (id) => S.items.find((i) => i.id === id);
+let lastT = 0;
+const stamp = () => (lastT = Math.max(Date.now(), lastT + 1));
+function addItem(o) { const it = { id: uid(), created: stamp(), done: false, ...o }; S.items.unshift(it); return it; }
+function removeIds(ids) { S.items = S.items.filter((i) => !ids.includes(i.id)); }
+function commit() { save(); schedule(); render(); }
+const openTasks = (f = () => true) => S.items.filter((i) => i.type === 'task' && !i.done && f(i)).sort(byDue);
+const byDue = (a, b) => (a.due ?? 9e15) - (b.due ?? 9e15) || b.created - a.created;
+const leftoverToday = () => openTasks((i) => i.due != null && dayDiff(i.due) <= 0);
+const doneTodayN = () => S.items.filter((i) => i.done && i.doneAt && dayDiff(i.doneAt) === 0).length;
+function applyDefault(it) { if (S.settings.dayForAll && it.due == null) { it.due = +sod(new Date()); it.hasTime = false; } }
+const resetRing = (it) => { it.ringAt = null; it.rings = 0; };
+
+function handle(raw, voice) {
+  raw = raw.trim(); if (!raw) return;
+  const c = command(raw);
+  if (c && runCommand(c, voice) !== false) return;
+  const p = classify(raw);
+  if (p.type === 'shop') {
+    const made = p.items.map((x) => addItem({ type: 'shop', text: x }));
+    commit(); flash(made.map((i) => i.id));
+    toast(t('savedShop', made.length), [[t('undo'), () => { removeIds(made.map((i) => i.id)); commit(); }]]);
+    if (voice) say(t('sayShop', p.items.join(', ')));
+    return;
+  }
+  if (p.type === 'note') {
+    const it = addItem({ type: 'note', text: p.text });
+    commit(); flash([it.id]);
+    toast(t('savedNote'), [[t('edit'), () => openEdit(it.id)], [t('undo'), () => { removeIds([it.id]); commit(); }]]);
+    if (voice) say(t('sayNote'));
+    return;
+  }
+  const it = addItem({ type: 'task', text: p.text, due: p.due, hasTime: p.hasTime, cat: p.cat });
+  const willAsk = voice && it.due == null && S.settings.askWhen && S.settings.speak && SR && window.speechSynthesis;
+  if (!willAsk) applyDefault(it);
+  commit(); flash([it.id]);
+  const label = (it.hasTime ? t('savedRem') : t('savedTask')) + (it.due != null ? ` · ${fmtDue(it)}` : '');
+  toast(label, [[t('edit'), () => openEdit(it.id)], [t('undo'), () => { removeIds([it.id]); commit(); }]]);
+  if (willAsk) askWhen(it.id);
+  else if (voice) say(t('sayAdded', it.text + (it.due != null ? ', ' + fmtDue(it) : '')));
+}
+
+// The assistant asks "when?" out loud and listens for the answer.
+const SKIP_RE = /^(?:לא\s+משנה|לא\s+יודע|לא|סתם|אין|בלי|תדלג|דלג|whenever|no|nope|skip|doesn'?t\s+matter|never\s*mind|don'?t\s+know)/i;
+const NODATE_RE = /^(?:בלי\s+תאריך|אין\s+תאריך|מתישהו|no\s+date|someday|sometime)/i;
+function askWhen(id) {
+  say(t('askWhen'), { onend: () => listen({ question: t('askWhen'), followUp: (txt) => answerWhen(id, txt) }) });
+}
+function answerWhen(id, txt) {
+  const it = byId(id); if (!it) return;
+  txt = (txt || '').trim();
+  if (txt && NODATE_RE.test(txt)) { commit(); return reply(t('whenNone'), true); }
+  if (txt && !SKIP_RE.test(txt)) {
+    const w = parseWhen(txt, HEB.test(txt));
+    if (w.due != null) { it.due = w.due; it.hasTime = w.hasTime; resetRing(it); commit(); return reply(t('whenSet', fmtDue(it)), true); }
+  }
+  applyDefault(it); commit();
+  reply(it.due != null ? t('whenDefault') : t('whenNone'), true);
+}
+function reply(msg, voice) { toast(msg); if (voice) say(msg); }
+
+function runCommand(c, voice) {
+  const listText = (arr) => arr.slice(0, 8).map((i) => i.text + (i.hasTime ? ` ${t('at')}${hhmm(new Date(i.due))}` : '')).join(', ');
+  if (c.cmd === 'today') {
+    const arr = leftoverToday();
+    go('today'); reply(arr.length ? t('sayToday', arr.length, listText(arr)) : t('sayNothing'), voice);
+  } else if (c.cmd === 'tomorrow') {
+    const arr = openTasks((i) => i.due != null && dayDiff(i.due) === 1);
+    go('tasks'); reply(arr.length ? t('sayTomorrow', arr.length, listText(arr)) : t('sayNothingTomorrow'), voice);
+  } else if (c.cmd === 'shop') {
+    const arr = S.items.filter((i) => i.type === 'shop' && !i.done);
+    go('shop'); reply(arr.length ? t('sayShopList', arr.length, arr.map((i) => i.text).join(', ')) : t('sayShopEmpty'), voice);
+  } else if (c.cmd === 'move') {
+    const he = HEB.test(c.q), w = parseWhen(c.q, he);
+    const hit = findBest(w.text, openTasks());
+    if (!hit) return false; // not an existing task: treat the sentence as a new one
+    const prev = { ...hit };
+    if (w.due == null) { postpone(hit, 1, true); }
+    else {
+      const d = new Date(w.due);
+      if (!w.hasTime && hit.hasTime) { const o = new Date(hit.due); d.setHours(o.getHours(), o.getMinutes(), 0, 0); }
+      hit.due = +d; hit.hasTime = w.hasTime || !!hit.hasTime; hit.postponed = (hit.postponed || 0) + 1; resetRing(hit); commit();
+    }
+    const msg = hit.postponed >= 3 ? t('nudge3', hit.postponed) : t('moved', fmtDue(hit));
+    toast(msg, [[t('undo'), () => { Object.assign(hit, prev); commit(); }]], hit.postponed >= 3 ? 9000 : 6000);
+    if (voice) say(msg);
+  } else if (c.cmd === 'drop') {
+    const hit = findBest(c.q, S.items.filter((i) => !i.done));
+    if (!hit) return false;
+    const keep = S.items.slice(); removeIds([hit.id]); commit();
+    toast(t('sayDropped', hit.text), [[t('undo'), () => { S.items = keep; commit(); }]]);
+    if (voice) say(t('sayDropped', hit.text));
+  } else {
+    const pool = S.items.filter((i) => !i.done && (c.cmd === 'bought' ? i.type === 'shop' : i.type !== 'note'));
+    const hit = findBest(c.q, pool);
+    if (!hit) return reply(t('sayNotFound'), voice);
+    setDone(hit, true);
+    if (voice) say(t('sayDone', hit.text));
+  }
+}
+
+function setDone(it, val) {
+  const prev = { ...it };
+  it.done = val; it.doneAt = val ? Date.now() : null;
+  commit(); afterTriage();
+  if (val) toast(`${t('markedDone')}: ${it.text}`, [[t('undo'), () => { Object.assign(it, prev); commit(); }]]);
+}
+// Move a task `days` days from today, keeping its time of day, and count the postponement.
+function postpone(it, days, quiet) {
+  const prev = { ...it };
+  const d = addDays(sod(new Date()), days);
+  if (it.hasTime && it.due != null) { const o = new Date(it.due); d.setHours(o.getHours(), o.getMinutes(), 0, 0); }
+  it.due = +d; it.postponed = (it.postponed || 0) + 1; resetRing(it);
+  commit(); afterTriage();
+  if (!quiet) toast(it.postponed >= 3 ? t('nudge3', it.postponed) : t('moved', fmtDue(it)), [[t('undo'), () => { Object.assign(it, prev); commit(); }]], it.postponed >= 3 ? 9000 : 6000);
+}
+function snooze(it) { it.ringAt = Date.now() + snoozeMin() * 60000; commit(); toast(t('snoozed', snoozeMin())); }
+const snoozeMin = () => +S.settings.nag || 15;
+function inReview() { return Date.now() >= +atTime(S.settings.evening) && S.meta.reviewed !== dayKey(); }
+function afterTriage() {
+  if (inReview() && !leftoverToday().length && S.meta.reviewPending) { S.meta.reviewed = dayKey(); S.meta.reviewPending = false; save(); render(); setTimeout(() => toast(t('reviewClear')), 50); }
+}
+
+/* ───────────── voice ───────────── */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+function listen(opts = {}) {
+  if (rec) { rec.stop(); return; }
+  const follow = opts.followUp;
+  if (!SR) { if (follow) follow(''); else { toast(t('noSpeech')); $('#capInput').focus(); } return; }
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  const r = new SR();
+  r.lang = S.settings.voice; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+  let finalText = '', errored = false;
+  const ov = $('#listen'); $('#heard').textContent = ''; $('#listenHint').textContent = t('tapStop'); $('#orb').innerHTML = ic('mic', 48);
+  $('#listenQ').textContent = opts.question || '';
+  ov.dir = S.settings.voice.startsWith('he') ? 'rtl' : 'ltr';
+  ov.hidden = false;
+  r.onresult = (e) => {
+    let interim = ''; finalText = '';
+    for (const res of e.results) { if (res.isFinal) finalText += res[0].transcript; else interim += res[0].transcript; }
+    $('#heard').textContent = finalText || interim;
+  };
+  r.onerror = (e) => {
+    errored = true;
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast(t('micDenied'));
+    else if (follow) return;
+    else if (e.error === 'no-speech' || e.error === 'aborted') toast(t('notHeard'));
+    else toast(t('speechErr'));
+  };
+  r.onend = () => {
+    rec = null; ov.hidden = true;
+    const txt = (finalText || $('#heard').textContent).trim();
+    if (follow) return follow(txt);
+    if (txt) handle(txt, true); else if (!errored) toast(t('notHeard'));
+  };
+  rec = r;
+  try { r.start(); } catch (e) { rec = null; ov.hidden = true; if (follow) follow(''); else toast(t('speechErr')); }
+}
+function say(text, opts = {}) {
+  const done = opts.onend || (() => {});
+  if (!window.speechSynthesis || (!S.settings.speak && !opts.force)) { done(); return; }
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = HEB.test(text) ? 'he-IL' : 'en-US';
+  const v = speechSynthesis.getVoices().find((x) => x.lang && x.lang.toLowerCase().startsWith(u.lang.slice(0, 2)));
+  if (v) u.voice = v;
+  let fired = false; const fin = () => { if (!fired) { fired = true; done(); } };
+  u.onend = fin; u.onerror = fin; setTimeout(fin, 2500 + text.length * 90);
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+/* ───────────── reminders, nagging, morning plan, evening review ───────────── */
+let timers = [];
+// ringAt: null = ring at the task's time; a number = next (nag/snooze) ring; -1 = quiet.
+function ringTime(it) {
+  if (it.type !== 'task' || it.done) return null;
+  if (it.ringAt != null) return it.ringAt;
+  return it.hasTime && it.due != null ? it.due : null;
+}
+function schedule() {
+  timers.forEach(clearTimeout); timers = [];
+  const now = Date.now(); let changed = false;
+  for (const it of S.items) {
+    const rt = ringTime(it); if (rt == null || rt < 0) continue;
+    if (rt <= now) { if (now - rt < 120000) setTimeout(() => ring(it.id), 0); else { it.ringAt = -1; changed = true; } continue; }
+    if (rt - now < 2 ** 31 - 1) timers.push(setTimeout(() => ring(it.id), rt - now));
+  }
+  const today = dayKey(), m = +atTime(S.settings.morning), e = +atTime(S.settings.evening);
+  if (S.meta.mNotified !== today && m > now) timers.push(setTimeout(morning, m - now));
+  if (S.meta.eNotified !== today && e > now) timers.push(setTimeout(evening, e - now));
+  timers.push(setTimeout(() => { schedule(); render(); }, +addDays(sod(new Date()), 1) - now + 1000));
+  if (changed) save();
+}
+function ring(id) {
+  const it = byId(id); if (!it || it.done) return;
+  it.rings = (it.rings || 0) + 1;
+  const nag = +S.settings.nag;
+  it.ringAt = nag > 0 && it.rings < 8 ? Date.now() + nag * 60000 : -1;
+  save(); render(); setTimeout(schedule, 0);
+  toast(`⏰ ${it.text}`, [[t('doneBtn'), () => setDone(it, true)], [t('snooze', snoozeMin()), () => snooze(it)], [t('tomorrowBtn'), () => postpone(it, 1)]], 45000);
+  if (document.visibilityState === 'visible') say(`${t('reminder')}: ${it.text}`);
+  notify(t('reminder'), it.text, it.id, true);
+}
+function morning() {
+  S.meta.mNotified = dayKey(); save(); render();
+  const n = leftoverToday().length;
+  if (n) notify(t('briefTitle'), t('morningNotif', n), 'morning');
+}
+function evening() {
+  S.meta.eNotified = dayKey(); save(); render();
+  const n = leftoverToday().length;
+  if (n) notify(t('reviewTitle'), t('eveningNotif', n), 'evening');
+}
+function notify(title, body, tag, withActions) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const base = { body, tag, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', dir: 'auto', renotify: true, data: { id: tag } };
+  const fallback = () => { try { new Notification(title, base); } catch (e) {} };
+  if (!navigator.serviceWorker) return fallback();
+  navigator.serviceWorker.getRegistration().then((r) => {
+    if (!r) return fallback();
+    const opts = { ...base, requireInteraction: !!withActions };
+    if (withActions) opts.actions = [{ action: 'done', title: t('doneBtn') }, { action: 'snooze', title: t('snooze', snoozeMin()) }];
+    return r.showNotification(title, opts);
+  }).catch(fallback);
+}
+// Notification buttons (from the service worker) and links like ?act=done&id=…
+function doAct(act, id) {
+  S = load(); const it = byId(id); if (!it) return;
+  if (act === 'done') setDone(it, true); else if (act === 'snooze') snooze(it); else if (act === 'open') openEdit(id);
+}
+
+/* ───────────── calendar & backup files ───────────── */
+function download(content, name, type) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+function toICS(it) {
+  const utc = (x) => `${x.getUTCFullYear()}${pad2(x.getUTCMonth() + 1)}${pad2(x.getUTCDate())}T${pad2(x.getUTCHours())}${pad2(x.getUTCMinutes())}00Z`;
+  const ymd = (x) => `${x.getFullYear()}${pad2(x.getMonth() + 1)}${pad2(x.getDate())}`;
+  const e = (s) => s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/[,;]/g, (m) => '\\' + m);
+  const d = new Date(it.due);
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Seder//Personal//EN', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', `UID:${it.id}@seder`, `DTSTAMP:${utc(new Date())}`];
+  if (it.hasTime) L.push(`DTSTART:${utc(d)}`, `DTEND:${utc(new Date(+d + 30 * 60000))}`);
+  else L.push(`DTSTART;VALUE=DATE:${ymd(d)}`, `DTEND;VALUE=DATE:${ymd(addDays(d, 1))}`);
+  L.push(`SUMMARY:${e(it.text)}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${e(it.text)}`, it.hasTime ? 'TRIGGER:PT0M' : 'TRIGGER:PT9H', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR');
+  download(L.join('\r\n'), 'reminder.ics', 'text/calendar');
+}
+function exportAll() {
+  download(JSON.stringify({ app: 'seder', v: 1, exported: new Date().toISOString(), items: S.items, settings: S.settings }, null, 1), `seder-backup-${dayKey()}.json`, 'application/json');
+}
+async function importFile(file) {
+  try {
+    const x = JSON.parse(await file.text());
+    if (!x || x.app !== 'seder' || !Array.isArray(x.items)) throw 0;
+    const ok = x.items.filter((i) => i && typeof i.id === 'string' && typeof i.text === 'string' && ['task', 'note', 'shop'].includes(i.type));
+    const ids = new Set(ok.map((i) => i.id));
+    S.items = [...ok, ...S.items.filter((i) => !ids.has(i.id))];
+    commit(); closeSheet(); toast(t('imported', ok.length));
+  } catch (e) { toast(t('badFile')); }
+}
+
+/* ───────────── rendering ───────────── */
+const $ = (q) => document.querySelector(q);
+let tab = 'today', query = '', showDone = false, flashIds = [], catFilter = '';
+function go(name) { tab = name; query = ''; $('#searchInput').value = ''; $('#searchBar').hidden = true; render(); window.scrollTo(0, 0); }
+let flashTimer = null;
+function flash(ids) { flashIds = ids; clearTimeout(flashTimer); flashTimer = setTimeout(() => { flashIds = []; render(); }, 1600); render(); }
+
+function row(it, tri) {
+  const late = isLate(it);
+  const c = it.type === 'task' && it.cat && catOf(it.cat);
+  const bits = [];
+  if (it.due != null && !it.done) bits.push(`<span class="due ${late ? 'late' : ''}">${ic(it.hasTime ? 'clock' : 'cal', 14)}${esc(fmtDue(it))}</span>`);
+  if (c) bits.push(`<span class="cat" style="--cc:${c.c}">${esc(c[S.settings.ui])}</span>`);
+  if (it.postponed && !it.done) bits.push(`<span class="pp ${it.postponed >= 3 ? 'bad' : ''}">${t('pp', it.postponed)}</span>`);
+  const hl = flashIds.includes(it.id) ? ' style="background:var(--accent-soft)"' : '';
+  const triHtml = tri ? `<div class="tri">${tri.map((a) => a === 'today' ? `<button data-act="tri-today">${t('todayBtn')}</button>` : a === 'tomorrow' ? `<button data-act="tri-tomorrow">${t('tomorrowBtn')}</button>` : `<button data-act="tri-drop" aria-label="${t('del')}">${ic('x', 16)}</button>`).join('')}</div>` : '';
+  return `<li class="item t-${it.type} ${it.done ? 'done' : ''}" data-id="${it.id}"${hl}>
+    <button class="check" data-act="toggle" aria-label="${esc(it.text)}" aria-pressed="${it.done}"><span class="box">${ic('check', 16)}</span></button>
+    <button class="body" data-act="edit"><span class="txt" dir="auto">${esc(it.text)}</span>${bits.length ? `<span class="meta">${bits.join('')}</span>` : ''}</button>${triHtml}</li>`;
+}
+function noteCard(it) {
+  const created = new Intl.DateTimeFormat(loc(), { day: 'numeric', month: 'short' }).format(it.created);
+  const hl = flashIds.includes(it.id) ? ' style="outline:2px solid var(--accent)"' : '';
+  return `<li class="note ${it.pinned ? 'pinned' : ''}" data-id="${it.id}"${hl}>
+    <button class="body" data-act="edit" dir="auto">${esc(it.text)}</button><span class="meta">${created}</span>
+    <button class="pin" data-act="pin" aria-label="${it.pinned ? t('unpin') : t('pin')}" aria-pressed="${!!it.pinned}">${ic('pin', 16)}</button></li>`;
+}
+const group = (title, items, cls = '', extra = '', tri) => items.length ? `<section class="grp ${cls}"><h2>${esc(title)} <span class="n">${items.length}</span><span class="sp"></span>${extra}</h2><ul class="list">${items.map((i) => row(i, tri)).join('')}</ul></section>` : '';
+const examplesHtml = () => `<div class="examples"><div style="margin-bottom:2px">${t('tryThese')}</div>${t('examples').map((x) => `<button data-act="example">${esc(x)}</button>`).join('')}</div>`;
+
+function viewToday() {
+  const tasks = openTasks();
+  const late = tasks.filter(isLate);
+  const today = tasks.filter((i) => i.due != null && !isLate(i) && dayDiff(i.due) === 0);
+  const soon = tasks.filter((i) => i.due != null && dayDiff(i.due) >= 1 && dayDiff(i.due) <= 6).slice(0, 6);
+  const pinned = S.items.filter((i) => i.type === 'note' && i.pinned);
+  const shopN = S.items.filter((i) => i.type === 'shop' && !i.done).length;
+  const leftover = leftoverToday(), now = Date.now(), dk = dayKey();
+  let h = `<p class="summary">${esc(t('sumToday', today.length + late.length, late.length, doneTodayN()))}</p>`;
+  if (inReview() && leftover.length) {
+    if (!S.meta.reviewPending) { S.meta.reviewPending = true; save(); }
+    h += `<div class="panel night"><h3>${ic('moon', 18).replace('class="ic"', 'class="ic" style="display:inline;vertical-align:-3px;margin-inline-end:6px"')}${t('reviewTitle')}</h3><p>${t('reviewLine', leftover.length)}</p>
+      <ul class="list">${leftover.map((i) => row(i, ['tomorrow', 'drop'])).join('')}</ul>
+      <div class="btns"><button class="btn" data-act="review-ok">${t('reviewOk')}</button></div></div>`;
+  } else {
+    if (now >= +atTime(S.settings.morning) && S.meta.briefed !== dk && leftover.length)
+      h += `<div class="panel"><h3>${t('briefTitle')}</h3><p>${esc(t('briefLine', leftover.length, late.length, shopN))}</p>
+        <div class="btns"><button class="btn" data-act="brief-read">${ic('volume', 18)}${t('read')}</button><button class="btn primary" data-act="brief-ok">${t('letsGo')}</button></div></div>`;
+    h += group(t('late'), late, 'late', '', ['today', 'tomorrow']) + group(t('today'), today);
+  }
+  h += group(t('upcoming'), soon);
+  if (shopN) h += `<button class="card" data-act="go" data-tab="shop"><span class="dot" style="background:color-mix(in srgb,var(--c-shop) 16%,transparent);color:var(--c-shop)">${ic('cart')}</span><span class="grow">${esc(t('shopCard', shopN))}<small>${t('shopCardSub')}</small></span></button>`;
+  if (pinned.length) h += `<section class="grp"><h2>${t('pinned')}</h2><ul class="notes">${pinned.map(noteCard).join('')}</ul></section>`;
+  if (!late.length && !today.length && !soon.length) h += `<div class="empty"><div class="big">${t('emptyToday')}</div>${S.items.length < 4 ? examplesHtml() : ''}</div>`;
+  return h;
+}
+function viewTasks() {
+  const all = openTasks();
+  const present = CATS.filter((c) => all.some((i) => i.cat === c.id));
+  if (catFilter && !present.some((c) => c.id === catFilter)) catFilter = '';
+  const fc = (i) => !catFilter || i.cat === catFilter;
+  const open = all.filter(fc);
+  const done = S.items.filter((i) => i.type === 'task' && i.done && fc(i)).sort((a, b) => b.doneAt - a.doneAt);
+  const g = (f) => open.filter((i) => !isLate(i) && i.due != null && f(dayDiff(i.due)));
+  let h = present.length ? `<div class="chips" role="group"><button data-act="cat" data-cat="" aria-pressed="${!catFilter}">${t('all')} ${all.length}</button>${present.map((c) => `<button data-act="cat" data-cat="${c.id}" aria-pressed="${catFilter === c.id}" style="--cc:${c.c}"><span class="d"></span>${esc(c[S.settings.ui])} ${all.filter((i) => i.cat === c.id).length}</button>`).join('')}</div>` : '';
+  h += group(t('late'), open.filter(isLate), 'late', '', ['today', 'tomorrow']) + group(t('today'), g((d) => d === 0)) + group(t('tomorrow'), g((d) => d === 1)) +
+    group(t('week'), g((d) => d >= 2 && d <= 6)) + group(t('later'), g((d) => d >= 7)) + group(t('someday'), open.filter((i) => i.due == null));
+  if (!open.length) h += `<div class="empty"><div class="big">${t('emptyTasks')}</div>${S.items.length < 4 ? examplesHtml() : ''}</div>`;
+  if (done.length) {
+    h += showDone ? group(t('done'), done.slice(0, 50), '', `<button data-act="clear-done">${t('clear')}</button>`) : '';
+    h += `<button class="ghost" data-act="toggle-done">${showDone ? t('hideDone') : t('showDone', done.length)}</button>`;
+  }
+  return h;
+}
+function viewShop() {
+  const open = S.items.filter((i) => i.type === 'shop' && !i.done).sort((a, b) => a.created - b.created);
+  const got = S.items.filter((i) => i.type === 'shop' && i.done).sort((a, b) => b.doneAt - a.doneAt);
+  let h = open.length ? `<ul class="list" style="margin-bottom:18px">${open.map((i) => row(i)).join('')}</ul>` : `<div class="empty"><div class="big">${t('emptyShop')}</div></div>`;
+  h += group(t('bought'), got, '', `<button data-act="clear-bought">${t('clear')}</button>`);
+  return h;
+}
+function viewNotes() {
+  const notes = S.items.filter((i) => i.type === 'note').sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.created - a.created);
+  return notes.length ? `<ul class="notes">${notes.map(noteCard).join('')}</ul>` : `<div class="empty"><div class="big">${t('emptyNotes')}</div></div>`;
+}
+function viewSearch() {
+  const q = norm(query);
+  const hits = S.items.filter((i) => norm(i.text).includes(q));
+  if (!hits.length) return `<div class="empty">${t('noResults')}</div>`;
+  const notes = hits.filter((i) => i.type === 'note');
+  return group(t('tasks'), hits.filter((i) => i.type === 'task').sort((a, b) => a.done - b.done || byDue(a, b))) +
+    group(t('shop'), hits.filter((i) => i.type === 'shop')) +
+    (notes.length ? `<section class="grp"><h2>${t('notes')}</h2><ul class="notes">${notes.map(noteCard).join('')}</ul></section>` : '');
+}
+
+function greeting() { const h = new Date().getHours(); return t(h < 5 ? 'gNight' : h < 12 ? 'gMorning' : h < 17 ? 'gNoon' : h < 22 ? 'gEvening' : 'gNight'); }
+function applyChrome() {
+  const he = S.settings.ui === 'he', root = document.documentElement;
+  root.lang = S.settings.ui; root.dir = he ? 'rtl' : 'ltr';
+  if (S.settings.theme === 'auto') root.removeAttribute('data-theme'); else root.dataset.theme = S.settings.theme;
+  document.title = t('app');
+  $('#capInput').placeholder = t('placeholder'); $('#capInput').setAttribute('aria-label', t('placeholder'));
+  $('#capSend').innerHTML = ic('up', 20); $('#capSend').setAttribute('aria-label', t('send'));
+  $('#btnSearch').innerHTML = ic('search', 20); $('#btnSearch').setAttribute('aria-label', t('search'));
+  $('#btnSettings').innerHTML = ic('sliders', 20); $('#btnSettings').setAttribute('aria-label', t('settings'));
+  $('#searchInput').placeholder = t('searchPh');
+}
+function render() {
+  applyChrome();
+  $('#hdrDate').textContent = new Intl.DateTimeFormat(loc(), { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+  $('#hdrTitle').textContent = query ? t('results') : tab === 'today' ? greeting() : t(tab);
+  const lateN = S.items.filter(isLate).length, shopN = S.items.filter((i) => i.type === 'shop' && !i.done).length;
+  const tb = (name, icon, badge, soft) => `<button class="tab" data-act="go" data-tab="${name}" ${tab === name && !query ? 'aria-current="page"' : ''}>${ic(icon)}<span>${t(name)}</span>${badge ? `<span class="badge ${soft ? 'soft' : ''}">${badge}</span>` : ''}</button>`;
+  $('#tabs').innerHTML = tb('today', 'sun') + tb('tasks', 'tasks', lateN) + `<button class="mic" data-act="mic" aria-label="${t('mic')}">${ic('mic', 30)}</button>` + tb('shop', 'cart', shopN, true) + tb('notes', 'note');
+  $('#view').innerHTML = query ? viewSearch() : { today: viewToday, tasks: viewTasks, shop: viewShop, notes: viewNotes }[tab]();
+}
+
+/* ───────────── toast ───────────── */
+let toastTimer = null;
+function toast(msg, actions = [], ms) {
+  const host = $('#toastHost'); clearTimeout(toastTimer);
+  host.innerHTML = `<div class="toast" role="status"><span class="msg">${esc(msg)}</span>${actions.map((a, i) => `<button data-toast="${i}">${esc(a[0])}</button>`).join('')}</div>`;
+  host.querySelectorAll('[data-toast]').forEach((b) => b.onclick = () => { host.innerHTML = ''; actions[+b.dataset.toast][1](); });
+  toastTimer = setTimeout(() => { host.innerHTML = ''; }, ms || (actions.length ? 6000 : Math.max(3200, msg.length * 70)));
+}
+
+/* ───────────── edit sheet ───────────── */
+const sheet = $('#sheet');
+let editId = null, editType = null;
+function closeSheet() { if (sheet.open) sheet.close(); editId = null; }
+function openEdit(id) {
+  const it = byId(id); if (!it) return;
+  editId = id; editType = it.type;
+  const d = it.due != null ? new Date(it.due) : null;
+  const dateV = d ? dayKey(d) : '';
+  const timeV = d && it.hasTime ? hhmm(d) : '';
+  const seg = (ty, label) => `<button type="button" data-act="e-type" data-type="${ty}" aria-pressed="${it.type === ty}">${label}</button>`;
+  const catSel = `<select id="eCat"><option value="">${t('none')}</option>${CATS.map((c) => `<option value="${c.id}" ${it.cat === c.id ? 'selected' : ''}>${esc(c[S.settings.ui])}</option>`).join('')}</select>`;
+  sheet.innerHTML = `<div class="sheet">
+    <h3>${t('editTitle')}<span class="sp"></span><button class="iconbtn" data-act="e-close" aria-label="✕">${ic('x', 18)}</button></h3>
+    <div class="seg" role="group">${seg('task', t('tTask'))}${seg('note', t('tNote'))}${seg('shop', t('tShop'))}</div>
+    <label>${t('fText')}<textarea id="eText" dir="auto">${esc(it.text)}</textarea></label>
+    <div id="eWhen" ${it.type !== 'task' ? 'hidden' : ''} style="display:flex;flex-direction:column;gap:14px">
+      <div class="row"><label>${t('fDate')}<input type="date" id="eDate" value="${dateV}"></label><label>${t('fTime')}<input type="time" id="eTime" value="${timeV}"></label></div>
+      <label>${t('fCat')}${catSel}</label>
+    </div>
+    <div class="btns">
+      <button class="btn primary" data-act="e-save">${ic('check', 18)}${t('save')}</button>
+      ${it.type === 'task' && it.due != null ? `<button class="btn" data-act="e-cal">${ic('cal', 18)}${t('toCal')}</button>` : ''}
+      ${it.type === 'note' ? `<button class="btn" data-act="pin" data-id="${it.id}">${ic('pin', 18)}${it.pinned ? t('unpin') : t('pin')}</button>` : ''}
+      <button class="btn danger" data-act="e-del" aria-label="${t('del')}">${ic('trash', 18)}</button>
+    </div></div>`;
+  sheet.showModal();
+}
+function saveEdit() {
+  const it = byId(editId); if (!it) return closeSheet();
+  const text = $('#eText').value.trim(); if (!text) return;
+  it.text = text; it.type = editType;
+  if (editType === 'task') {
+    const dv = $('#eDate').value, tv = $('#eTime').value;
+    const before = `${it.due}|${it.hasTime}`;
+    if (dv) {
+      const [y, mo, da] = dv.split('-').map(Number); const d = new Date(y, mo - 1, da);
+      if (tv) { const [hh, mi] = tv.split(':').map(Number); d.setHours(hh, mi, 0, 0); }
+      it.due = +d; it.hasTime = !!tv;
+    } else if (tv) { const d = atTime(tv); if (d < new Date()) d.setDate(d.getDate() + 1); it.due = +d; it.hasTime = true; }
+    else { it.due = null; it.hasTime = false; }
+    if (before !== `${it.due}|${it.hasTime}`) resetRing(it);
+    it.cat = $('#eCat').value || null;
+  } else { it.due = null; it.hasTime = false; }
+  closeSheet(); commit();
+}
+
+/* ───────────── settings sheet ───────────── */
+function openSettings() {
+  const st = S.settings;
+  const sel = (key, opts) => `<select data-set="${key}">${opts.map(([v, l]) => `<option value="${v}" ${String(st[key]) === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  const sw = (key) => `<button class="switch" role="switch" aria-checked="${!!st[key]}" data-act="toggle-set" data-key="${key}"></button>`;
+  const rowS = (label, sub, ctl) => `<div class="setrow"><span class="grow">${label}${sub ? `<small>${sub}</small>` : ''}</span>${ctl}</div>`;
+  const perm = 'Notification' in window ? Notification.permission : 'unsupported';
+  const notifCtl = perm === 'granted' ? `<span class="tag">${t('on')}</span>` : perm === 'denied' ? `<span class="tag">${t('blocked')}</span>` : perm === 'unsupported' ? '' : `<button class="linkbtn" data-act="notify">${t('enable')}</button>`;
+  sheet.innerHTML = `<div class="sheet">
+    <h3>${t('sTitle')}<span class="sp"></span><button class="iconbtn" data-act="e-close" aria-label="✕">${ic('x', 18)}</button></h3>
+    <div class="privacy">${ic('lock', 18)}<span>${t('privacy')}</span></div>
+    <div>
+      ${rowS(t('sNotify'), t('sNotifySub'), notifCtl)}
+      ${rowS(t('sAsk'), t('sAskSub'), sw('askWhen'))}
+      ${rowS(t('sDay'), t('sDaySub'), sw('dayForAll'))}
+      ${rowS(t('sNag'), t('sNagSub'), sel('nag', [['0', t('off')], ['5', t('min', 5)], ['10', t('min', 10)], ['15', t('min', 15)], ['30', t('min', 30)], ['60', t('min', 60)]]))}
+      ${rowS(t('sMorning'), t('sMorningSub'), `<input type="time" data-set="morning" value="${st.morning}">`)}
+      ${rowS(t('sEvening'), t('sEveningSub'), `<input type="time" data-set="evening" value="${st.evening}">`)}
+      ${rowS(t('sSpeak'), t('sSpeakSub'), sw('speak'))}
+      ${rowS(t('sAuto'), t('sAutoSub'), sw('autoListen'))}
+      ${rowS(t('sVoice'), t('sVoiceSub'), sel('voice', [['he-IL', 'עברית'], ['en-US', 'English']]))}
+      ${rowS(t('sUi'), '', sel('ui', [['he', 'עברית'], ['en', 'English']]))}
+      ${rowS(t('sTheme'), '', sel('theme', [['auto', t('auto')], ['light', t('light')], ['dark', t('dark')]]))}
+      ${rowS(t('sBackup'), t('sBackupSub', S.items.length), '')}
+      <div class="btns"><button class="btn" data-act="export">${t('exp')}</button><button class="btn" data-act="import">${t('imp')}</button><button class="btn danger" data-act="wipe">${t('wipe')}</button></div>
+    </div></div>`;
+  if (!sheet.open) sheet.showModal();
+}
+
+/* ───────────── events ───────────── */
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const id = b.dataset.id || b.closest('[data-id]')?.dataset.id;
+  const it = id && byId(id);
+  switch (b.dataset.act) {
+    case 'go': go(b.dataset.tab); break;
+    case 'mic': listen(); break;
+    case 'stop-listen': if (rec) rec.stop(); break;
+    case 'toggle': if (it) setDone(it, !it.done); break;
+    case 'edit': if (it) openEdit(id); break;
+    case 'pin': if (it) { it.pinned = !it.pinned; commit(); if (sheet.open && editId) openEdit(editId); } break;
+    case 'example': handle(b.textContent, false); break;
+    case 'cat': catFilter = b.dataset.cat; render(); break;
+    case 'tri-today': if (it) postpone(it, 0); break;
+    case 'tri-tomorrow': if (it) postpone(it, 1); break;
+    case 'tri-drop': if (it) { const keep = S.items.slice(); removeIds([it.id]); commit(); afterTriage(); toast(t('deleted'), [[t('undo'), () => { S.items = keep; commit(); }]]); } break;
+    case 'brief-read': { const arr = leftoverToday(); say(arr.length ? t('sayToday', arr.length, arr.slice(0, 8).map((i) => i.text + (i.hasTime ? ` ${t('at')}${hhmm(new Date(i.due))}` : '')).join(', ')) : t('sayNothing'), { force: true }); break; }
+    case 'brief-ok': S.meta.briefed = dayKey(); save(); render(); break;
+    case 'review-ok': S.meta.reviewed = dayKey(); S.meta.reviewPending = false; save(); render(); break;
+    case 'toggle-done': showDone = !showDone; render(); break;
+    case 'clear-done': { const ids = S.items.filter((i) => i.type === 'task' && i.done).map((i) => i.id); const keep = S.items.slice(); removeIds(ids); commit(); toast(t('deleted'), [[t('undo'), () => { S.items = keep; commit(); }]]); break; }
+    case 'clear-bought': { const ids = S.items.filter((i) => i.type === 'shop' && i.done).map((i) => i.id); const keep = S.items.slice(); removeIds(ids); commit(); toast(t('deleted'), [[t('undo'), () => { S.items = keep; commit(); }]]); break; }
+    case 'search': { const bar = $('#searchBar'); bar.hidden = !bar.hidden; if (!bar.hidden) $('#searchInput').focus(); else { query = ''; $('#searchInput').value = ''; render(); } break; }
+    case 'settings': openSettings(); break;
+    case 'e-close': closeSheet(); break;
+    case 'e-type': editType = b.dataset.type; sheet.querySelectorAll('[data-act="e-type"]').forEach((x) => x.setAttribute('aria-pressed', x === b)); $('#eWhen').hidden = editType !== 'task'; break;
+    case 'e-save': saveEdit(); break;
+    case 'e-cal': { const x = byId(editId); if (x) toICS(x); break; }
+    case 'e-del': { const x = byId(editId); if (!x) break; const keep = S.items.slice(); removeIds([x.id]); closeSheet(); commit(); toast(t('deleted'), [[t('undo'), () => { S.items = keep; commit(); }]]); break; }
+    case 'toggle-set': { const k = b.dataset.key; S.settings[k] = !S.settings[k]; save(); b.setAttribute('aria-checked', S.settings[k]); break; }
+    case 'notify': Notification.requestPermission().then(() => openSettings()); break;
+    case 'export': exportAll(); break;
+    case 'import': $('#importFile').click(); break;
+    case 'wipe': if (confirm(t('wipeQ'))) { S.items = []; commit(); closeSheet(); toast(t('wiped')); } break;
+  }
+});
+document.addEventListener('change', (e) => {
+  const k = e.target.dataset && e.target.dataset.set; if (!k || !e.target.value) return;
+  S.settings[k] = e.target.value; save(); schedule(); render(); openSettings();
+});
+$('#importFile').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) importFile(f); e.target.value = ''; });
+sheet.addEventListener('click', (e) => { if (e.target === sheet) closeSheet(); });
+sheet.addEventListener('close', () => { editId = null; });
+const capInput = $('#capInput');
+capInput.addEventListener('input', () => { $('#capSend').disabled = !capInput.value.trim(); });
+$('#capForm').addEventListener('submit', (e) => { e.preventDefault(); const v = capInput.value; capInput.value = ''; $('#capSend').disabled = true; handle(v, false); });
+$('#searchInput').addEventListener('input', (e) => { query = e.target.value.trim(); render(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { S = load(); schedule(); render(); } });
+setInterval(() => { if (document.visibilityState === 'visible' && !sheet.open) render(); }, 60000);
+if (window.speechSynthesis) speechSynthesis.getVoices();
+if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (e) => { const d = e.data || {}; if (d.act && d.id) doAct(d.act, d.id); });
+
+/* ───────────── start ───────────── */
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+schedule(); render();
+{
+  const qp = new URLSearchParams(location.search);
+  if (qp.get('act') && qp.get('id')) doAct(qp.get('act'), qp.get('id'));
+  if (qp.has('listen') || (S.settings.autoListen && !qp.get('act'))) setTimeout(listen, 350);
+  if ([...qp.keys()].length) history.replaceState(null, '', './');
+}
+</script>
+</body>
+</html>
