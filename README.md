@@ -3,6 +3,11 @@
 One place for tasks, reminders, shopping and notes. You talk to it or type to it. It runs only on your phone,
 with no server, no account and no AI service, so nothing you save leaves the device.
 
+**Live:** https://ronrazielx-lab.github.io/seder/ (GitHub Pages, served from `main`). Only the app's code is
+public; your tasks are stored on the phone that uses it.
+
+Install: Android Chrome → menu → *Add to Home screen* / *Install app*. iPhone Safari → Share → *Add to Home Screen*.
+
 ## What you can say (Hebrew or English)
 
 | You say | What happens |
@@ -51,3 +56,6 @@ calendar with an alert.
     python -m http.server 8766 --directory assistant
 
 The mic and install-to-home-screen need HTTPS (or localhost). Icons: `make-icons.ps1`.
+
+To publish a change: bump `VERSION` in `sw.js`, commit, `git push`. Pages updates in a minute or two; an installed
+app picks it up the next time it is opened online.
