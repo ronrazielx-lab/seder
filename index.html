@@ -1708,7 +1708,9 @@ async function gConnect(link) {
   if (!c) return toast(t('gBad'));
   toast(t('gConnecting'));
   try { await gCall('ping', {}, c); } catch (e) { return toast(t('gFail')); }
-  G = { ...c, mirror: (G && G.url === c.url && G.mirror) || {}, agenda: [], last: 0, err: '' };
+  const same = !!(G && G.url === c.url);
+  if (!same) { S.items.forEach((i) => { delete i.g; }); save(); } // another Google account: everything goes up there fresh
+  G = { ...c, mirror: (same && G.mirror) || {}, agenda: [], last: 0, err: '' };
   gSave(); toast(t('gConnected'));
   if (sheet.open) openSettings();
   await gSync();
