@@ -148,6 +148,8 @@ dialog::backdrop{background:rgba(10,12,16,.45)}
 .seg button{flex:1;padding:8px;border-radius:9px;color:var(--muted);font-weight:600}
 .seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:var(--shadow-sm)}
 .btns{display:flex;gap:10px;flex-wrap:wrap}
+.btns #gLink{flex:1 1 220px;width:auto}
+.item.agenda .check{display:grid;place-items:center;color:var(--muted)}
 .btn{padding:12px 16px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent;flex:1}
 .btn.danger{color:var(--late)}
@@ -265,7 +267,13 @@ const STR = {
     sayAdded: (x) => `רשמתי: ${x}`, sayShop: (l) => `הוספתי לקניות: ${l}`, sayNote: 'שמרתי את הפתק',
     sayToday: (n, l) => `היום יש לך ${many(n, 'דבר אחד', 'דברים')}: ${l}`, sayNothing: 'אין לך משימות פתוחות להיום.', sayTomorrow: (n, l) => `מחר יש לך ${many(n, 'דבר אחד', 'דברים')}: ${l}`, sayNothingTomorrow: 'מחר פנוי.',
     sayShopList: (n, l) => `ברשימת הקניות ${many(n, 'פריט אחד', 'פריטים')}: ${l}`, sayShopEmpty: 'רשימת הקניות ריקה.', sayDone: (x) => `יופי, סימנתי כבוצע: ${x}`, sayNotFound: 'לא מצאתי משימה כזאת.', sayDropped: (x) => `מחקתי: ${x}`,
-    reminder: 'תזכורת', at: 'ב-', fromShare: 'נשמר מתוך שיתוף. אפשר לשנות כאן.', stillOpen: 'עדיין לא סומן כבוצע', sNotifySubNative: 'תזכורות ונדנודים מצלצלים גם כשהאפליקציה סגורה.'
+    reminder: 'תזכורת', at: 'ב-', fromShare: 'נשמר מתוך שיתוף. אפשר לשנות כאן.', stillOpen: 'עדיין לא סומן כבוצע',
+    gTitle: 'Google', gOffSub: 'לא מחובר. הכל נשמר רק בטלפון הזה.', gOnSub: (w) => `מחובר לחשבון ה-Google שלך. ${w}`, gNever: 'עוד לא סונכרן', gLast: (w) => `סונכרן ${w}`,
+    gErrSub: (e) => (e === 'offline' ? 'אין חיבור כרגע. השינויים יישלחו כשיחזור.' : `שגיאה: ${e}`), gConnect: 'חיבור', gSyncNow: 'סנכרון עכשיו', gDisconnect: 'ניתוק',
+    gPastePh: 'הדביקו כאן את קישור החיבור', gConnecting: 'מתחבר…', gConnected: 'מחובר ל-Google. הפריטים עוברים ליומן ולמשימות.', gBad: 'הקישור לא תקין', gFail: 'החיבור נכשל. בדקו את הקישור ואת האינטרנט.',
+    gOffQ: 'לנתק את Google? מה שכבר ב-Google יישאר שם, ומעכשיו הכל יישמר רק בטלפון.', gOff: 'נותק מ-Google', gWipeKeep: 'נמחק מהטלפון. מה שב-Google נשאר שם, והחיבור נותק.',
+    gAgenda: 'ביומן', gNow: 'עכשיו', gMinAgo: (n) => `לפני ${n} דק׳`, gAt: (h) => `ב-${h}`,
+    privacyG: 'מחובר ל-Google: משימות, קניות ותזכורות נשמרים גם ב-Google Tasks וביומן שלך, דרך סקריפט שרץ בחשבון שלך בלבד. שום שירות אחר לא רואה אותם.', sNotifySubNative: 'תזכורות ונדנודים מצלצלים גם כשהאפליקציה סגורה.'
   },
   en: {
     app: 'Seder', today: 'Today', tasks: 'Tasks', shop: 'Shopping', notes: 'Notes', tomorrow: 'Tomorrow', yesterday: 'Yesterday',
@@ -297,7 +305,13 @@ const STR = {
     sayAdded: (x) => `Got it: ${x}`, sayShop: (l) => `Added to shopping: ${l}`, sayNote: 'Note saved',
     sayToday: (n, l) => `You have ${n} thing${n === 1 ? '' : 's'} today: ${l}`, sayNothing: 'Nothing open for today.', sayTomorrow: (n, l) => `Tomorrow you have ${n} thing${n === 1 ? '' : 's'}: ${l}`, sayNothingTomorrow: 'Tomorrow is clear.',
     sayShopList: (n, l) => `${n} item${n === 1 ? '' : 's'} on the shopping list: ${l}`, sayShopEmpty: 'The shopping list is empty.', sayDone: (x) => `Nice, marked done: ${x}`, sayNotFound: "I couldn't find that task.", sayDropped: (x) => `Deleted: ${x}`,
-    reminder: 'Reminder', at: 'at ', fromShare: 'Saved from share. Adjust it here.', stillOpen: 'Still not marked done', sNotifySubNative: 'Reminders and nags ring even when the app is closed.'
+    reminder: 'Reminder', at: 'at ', fromShare: 'Saved from share. Adjust it here.', stillOpen: 'Still not marked done',
+    gTitle: 'Google', gOffSub: 'Not connected. Everything stays on this phone.', gOnSub: (w) => `Connected to your Google account. ${w}`, gNever: 'Not synced yet', gLast: (w) => `Synced ${w}`,
+    gErrSub: (e) => (e === 'offline' ? 'Offline right now. Changes go up when you are back.' : `Error: ${e}`), gConnect: 'Connect', gSyncNow: 'Sync now', gDisconnect: 'Disconnect',
+    gPastePh: 'Paste the connect link here', gConnecting: 'Connecting…', gConnected: 'Connected to Google. Your items are moving to Calendar and Tasks.', gBad: 'That link is not valid', gFail: 'Could not connect. Check the link and the internet.',
+    gOffQ: 'Disconnect Google? What is already in Google stays there; from now on everything stays on this phone only.', gOff: 'Disconnected from Google', gWipeKeep: 'Deleted from this phone. What is in Google stays there, and Google is disconnected.',
+    gAgenda: 'In your calendar', gNow: 'just now', gMinAgo: (n) => `${n} min ago`, gAt: (h) => `at ${h}`,
+    privacyG: 'Connected to Google: tasks, shopping and reminders are also kept in your Google Tasks and Calendar, through a script that runs only in your own account. No other service sees them.', sNotifySubNative: 'Reminders and nags ring even when the app is closed.'
   }
 };
 const t = (k, ...a) => { const v = STR[S.settings.ui][k]; return typeof v === 'function' ? v(...a) : v; };
@@ -561,7 +575,7 @@ let lastT = 0;
 const stamp = () => (lastT = Math.max(Date.now(), lastT + 1));
 function addItem(o) { const it = { id: uid(), created: stamp(), done: false, ...o }; S.items.unshift(it); return it; }
 function removeIds(ids) { S.items = S.items.filter((i) => !ids.includes(i.id)); }
-function commit() { save(); schedule(); render(); }
+function commit() { save(); schedule(); render(); gKick(); }
 const openTasks = (f = () => true) => S.items.filter((i) => i.type === 'task' && !i.done && f(i)).sort(byDue);
 const byDue = (a, b) => (a.due ?? 9e15) - (b.due ?? 9e15) || b.created - a.created;
 const leftoverToday = () => openTasks((i) => i.due != null && dayDiff(i.due) <= 0);
@@ -569,10 +583,16 @@ const doneTodayN = () => S.items.filter((i) => i.done && i.doneAt && dayDiff(i.d
 function applyDefault(it) { if (S.settings.dayForAll && it.due == null) { it.due = +sod(new Date()); it.hasTime = false; } }
 const resetRing = (it) => { it.ringAt = null; it.rings = 0; };
 
+// "Just put it on the list" / "בלי תאריך": the task goes on the list with no day and no "when?" question.
+const NOLIST_RE = /^(?:רק\s+)?(?:תוסיף|תכניס|תשים|שים|הוסף)\s+(?:את\s+זה\s+)?(?:ל|ב)רשימה[\s,:]*|[\s,]*(?:רק\s+)?(?:ל|ב)רשימה\s*$|[\s,]*בלי\s+תאריך\s*$|^just\s+(?:put|add)\s+(?:it\s+)?(?:on|to)\s+(?:the\s+)?list[\s,:]*|[\s,]*(?:just\s+)?(?:put\s+it\s+)?on\s+the\s+list\s*$|[\s,]*no\s+date\s*$/i;
+
 function handle(raw, voice) {
   raw = raw.trim(); if (!raw) return;
   const c = command(raw);
   if (c && runCommand(c, voice) !== false) return;
+  const noDate = NOLIST_RE.test(raw);
+  if (noDate) raw = raw.replace(NOLIST_RE, ' ').replace(/\s+/g, ' ').trim();
+  if (!raw) return;
   const p = classify(raw);
   if (p.type === 'shop') {
     const made = p.items.map((x) => addItem({ type: 'shop', text: x }));
@@ -589,8 +609,8 @@ function handle(raw, voice) {
     return;
   }
   const it = addItem({ type: 'task', text: p.text, due: p.due, hasTime: p.hasTime, cat: p.cat });
-  const willAsk = voice && it.due == null && S.settings.askWhen && S.settings.speak && canListen() && canSpeak();
-  if (!willAsk) applyDefault(it);
+  const willAsk = !noDate && voice && it.due == null && S.settings.askWhen && S.settings.speak && canListen() && canSpeak();
+  if (!willAsk && !noDate) applyDefault(it);
   commit(); flash([it.id]);
   const label = (it.hasTime ? t('savedRem') : t('savedTask')) + (it.due != null ? ` · ${fmtDue(it)}` : '');
   toast(label, [[t('edit'), () => openEdit(it.id)], [t('undo'), () => { removeIds([it.id]); commit(); }]]);
@@ -979,6 +999,7 @@ function viewToday() {
   const shopN = S.items.filter((i) => i.type === 'shop' && !i.done).length;
   const leftover = leftoverToday(), now = Date.now(), dk = dayKey();
   let h = `<p class="summary">${esc(t('sumToday', today.length + late.length, late.length, doneTodayN()))}</p>`;
+  h += agendaHtml();
   if (inReview() && leftover.length) {
     if (!S.meta.reviewPending) { S.meta.reviewPending = true; save(); }
     h += `<div class="panel night"><h3>${ic('moon', 18).replace('class="ic"', 'class="ic" style="display:inline;vertical-align:-3px;margin-inline-end:6px"')}${t('reviewTitle')}</h3><p>${t('reviewLine', leftover.length)}</p>
@@ -1123,7 +1144,7 @@ function openSettings() {
   const notifCtl = perm === 'granted' ? `<span class="tag">${t('on')}</span>` : perm === 'denied' ? `<span class="tag">${t('blocked')}</span>` : perm === 'unsupported' ? '' : `<button class="linkbtn" data-act="notify">${t('enable')}</button>`;
   sheet.innerHTML = `<div class="sheet">
     <h3>${t('sTitle')}<span class="sp"></span><button class="iconbtn" data-act="e-close" aria-label="✕">${ic('x', 18)}</button></h3>
-    <div class="privacy">${ic('lock', 18)}<span>${t('privacy')}</span></div>
+    <div class="privacy">${ic('lock', 18)}<span>${t(G ? 'privacyG' : 'privacy')}</span></div>
     <div>
       ${rowS(t('sNotify'), CAP ? t('sNotifySubNative') : t('sNotifySub'), notifCtl)}
       ${rowS(t('sAsk'), t('sAskSub'), sw('askWhen'))}
@@ -1136,11 +1157,170 @@ function openSettings() {
       ${rowS(t('sVoice'), t('sVoiceSub'), sel('voice', [['he-IL', 'עברית'], ['en-US', 'English']]))}
       ${rowS(t('sUi'), '', sel('ui', [['he', 'עברית'], ['en', 'English']]))}
       ${rowS(t('sTheme'), '', sel('theme', [['auto', t('auto')], ['light', t('light')], ['dark', t('dark')]]))}
+      ${googleRow(rowS)}
       ${rowS(t('sBackup'), t('sBackupSub', S.items.length), '')}
       <div class="btns"><button class="btn" data-act="export">${t('exp')}</button><button class="btn" data-act="import">${t('imp')}</button><button class="btn danger" data-act="wipe">${t('wipe')}</button></div>
     </div></div>`;
   if (!sheet.open) sheet.showModal();
 }
+
+/* ───────────── Google (optional) ───────────── */
+// When connected, items are mirrored into Ron's own Google account through his Apps Script web app
+// (apps-script/Code.gs): timed tasks → Calendar; dated tasks → Tasks "My Tasks"; undated → "Inbox";
+// shopping → "Shopping"; notes → the log. Changes made in Google (or by an assistant reading it) flow back.
+// The phone keeps working offline: what Google has confirmed is kept in G.mirror, and anything that differs
+// from it is simply sent on the next sync, so nothing is lost while offline.
+const GKEY = 'seder.google';
+let G = gLoad(), gBusy = false, gAgain = false, gTimer = 0;
+function gLoad() {
+  try { const x = JSON.parse(localStorage.getItem(GKEY)); if (x && x.url && x.key) return { mirror: {}, agenda: [], last: 0, err: '', ...x }; } catch (e) {}
+  return null;
+}
+function gSave() { if (G) localStorage.setItem(GKEY, JSON.stringify(G)); else localStorage.removeItem(GKEY); }
+const ymd = (ms) => dayKey(new Date(ms));
+const fromYmd = (s) => { const [y, m, d] = s.split('-').map(Number); return +new Date(y, m - 1, d); };
+function gWire(it) {
+  const task = it.type === 'task' && it.due != null;
+  return { id: it.id, type: it.type, text: it.text, done: !!it.done, cat: it.cat || null,
+    date: task && !it.hasTime ? ymd(it.due) : null, at: task && it.hasTime ? new Date(it.due).toISOString() : null };
+}
+const gSig = (it) => JSON.stringify(gWire(it));
+
+async function gCall(action, data, conn = G) {
+  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 45000);
+  let res;
+  try {
+    // text/plain keeps this a "simple" request (no CORS preflight); Apps Script answers through a redirect.
+    res = await fetch(conn.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ secret: conn.key, action, data }), signal: ctl.signal });
+  } catch (e) { throw Object.assign(new Error('offline'), { offline: true }); } finally { clearTimeout(timer); }
+  let j; try { j = await res.json(); } catch (e) { throw new Error('bad-response'); }
+  if (!j.ok) throw new Error(j.error || 'error');
+  return j;
+}
+
+function gKick(ms = 1500) { if (!G) return; clearTimeout(gTimer); gTimer = setTimeout(gSync, ms); }
+async function gSync() {
+  if (!G) return;
+  if (gBusy) { gAgain = true; return; }
+  gBusy = true;
+  try { await gPush(); await gPull(); G.err = ''; G.last = Date.now(); }
+  catch (e) { if (G) G.err = e.offline ? 'offline' : e.message; }
+  finally { gSave(); gBusy = false; if (gAgain) { gAgain = false; gKick(400); } }
+}
+
+async function gPush() {
+  const here = new Set(S.items.map((i) => i.id)), ops = [], meta = [];
+  for (const it of S.items) {
+    const m = G.mirror[it.id], sig = gSig(it);
+    if (m && m.sig === sig) continue;
+    const ref = (m && m.ref) || it.g || null;
+    if (!ref && it.done) { G.mirror[it.id] = { ref: null, sig, text: it.text }; continue; } // finished before it ever reached Google
+    ops.push({ op: 'put', item: gWire(it), ref }); meta.push({ id: it.id, sig, text: it.text });
+  }
+  for (const id of Object.keys(G.mirror)) {
+    if (here.has(id)) continue;
+    const m = G.mirror[id];
+    if (!m.ref || m.ref.k === 'n') { delete G.mirror[id]; continue; }
+    ops.push({ op: 'remove', ref: m.ref, text: m.text || '' }); meta.push({ id, del: true });
+  }
+  for (let i = 0; i < ops.length; i += 40) {
+    const r = await gCall('batch', { ops: ops.slice(i, i + 40) });
+    r.results.forEach((x, k) => {
+      const mt = meta[i + k];
+      if (!x.ok || !G) return;
+      if (mt.del) { delete G.mirror[mt.id]; return; }
+      G.mirror[mt.id] = { ref: x.ref, sig: mt.sig, text: mt.text };
+      const it = S.items.find((j) => j.id === mt.id);
+      if (it) it.g = x.ref;
+    });
+    gSave(); save();
+  }
+}
+
+async function gPull() {
+  const r = await gCall('sync', {});
+  if (!G) return;
+  const items = new Map(S.items.map((i) => [i.id, i])), byRef = new Map(), seen = new Set();
+  for (const [id, m] of Object.entries(G.mirror)) if (m.ref && m.ref.id) byRef.set(m.ref.id, id);
+  let changed = false;
+  const take = (rem, kind) => {
+    seen.add(rem.ref.id);
+    let id = byRef.get(rem.ref.id);
+    if (!id && kind === 'e' && rem.sid && items.has(rem.sid)) id = rem.sid;
+    const it = id && items.get(id);
+    if (it) {
+      const m = G.mirror[id];
+      if (m && m.sig !== gSig(it)) return; // a change made here is waiting to go up: it wins
+      const before = gSig(it), due0 = it.due;
+      it.text = rem.text;
+      if (kind === 'e') { it.due = Date.parse(rem.at); it.hasTime = true; }
+      else if (it.type === 'task') {
+        if (!rem.date) { it.due = null; it.hasTime = false; }
+        else if (!(it.due != null && !it.hasTime && ymd(it.due) === rem.date)) { it.due = fromYmd(rem.date); it.hasTime = false; }
+      }
+      if (rem.done !== !!it.done) { it.done = rem.done; it.doneAt = rem.done ? Date.now() : null; }
+      const after = gSig(it);
+      if (after !== before) { changed = true; if (it.due !== due0) resetRing(it); }
+      G.mirror[id] = { ref: rem.ref, sig: after, text: it.text };
+      it.g = rem.ref;
+      return;
+    }
+    if (rem.done) return; // already finished in Google: nothing to remind about
+    const n = kind === 'e'
+      ? addItem({ type: 'task', text: rem.text, due: Date.parse(rem.at), hasTime: true, cat: guessCat(rem.text), from: 'google' })
+      : addItem({ type: rem.list === 'shopping' ? 'shop' : 'task', text: rem.text, due: rem.list !== 'shopping' && rem.date ? fromYmd(rem.date) : null, hasTime: false, cat: rem.cat || guessCat(rem.text), from: 'google' });
+    n.g = rem.ref; G.mirror[n.id] = { ref: rem.ref, sig: gSig(n), text: n.text }; changed = true;
+  };
+  r.tasks.forEach((x) => take(x, 't'));
+  r.events.forEach((x) => take(x, 'e'));
+  // Deleted in Google → delete here (only for things we looked at, with no change waiting here).
+  const from = Date.parse(r.window.from), to = Date.parse(r.window.to);
+  for (const [id, m] of Object.entries(G.mirror)) {
+    if (!m.ref || m.ref.k === 'n' || seen.has(m.ref.id)) continue;
+    const it = items.get(id);
+    if (!it || it.done || m.sig !== gSig(it)) continue;
+    if (m.ref.k === 'e' && !(it.due >= from && it.due <= to)) continue;
+    S.items = S.items.filter((x) => x.id !== id); delete G.mirror[id]; changed = true;
+  }
+  G.agenda = (r.agenda || []).filter((a) => !a.seder);
+  if (changed) { save(); schedule(); }
+  render();
+}
+
+function gParseLink(v) {
+  v = String(v || '').trim();
+  const m = /connect=([A-Za-z0-9_\-]+)/.exec(v);
+  if (!m) return null;
+  try {
+    const o = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')))));
+    return o && /^https:\/\/script\.google(usercontent)?\.com\//.test(o.u) && o.k ? { url: o.u, key: o.k } : null;
+  } catch (e) { return null; }
+}
+async function gConnect(link) {
+  const c = gParseLink(link);
+  if (!c) return toast(t('gBad'));
+  toast(t('gConnecting'));
+  try { await gCall('ping', {}, c); } catch (e) { return toast(t('gFail')); }
+  G = { ...c, mirror: (G && G.url === c.url && G.mirror) || {}, agenda: [], last: 0, err: '' };
+  gSave(); toast(t('gConnected'));
+  if (sheet.open) openSettings();
+  await gSync();
+  if (sheet.open) openSettings();
+}
+function gAgo(ms) { const n = Math.round((Date.now() - ms) / 60000); return n < 1 ? t('gNow') : n < 120 ? t('gMinAgo', n) : fmtDue({ due: ms, hasTime: true }); }
+function googleRow(rowS) {
+  if (!G) return rowS(t('gTitle'), t('gOffSub'), '') + `<div class="btns"><input id="gLink" placeholder="${esc(t('gPastePh'))}" autocomplete="off" dir="ltr"><button class="btn" data-act="g-connect">${t('gConnect')}</button></div>`;
+  const sub = G.err ? t('gErrSub', G.err) : t('gOnSub', G.last ? t('gLast', gAgo(G.last)) : t('gNever'));
+  return rowS(t('gTitle'), sub, '') + `<div class="btns"><button class="btn" data-act="g-sync">${t('gSyncNow')}</button><button class="btn" data-act="g-off">${t('gDisconnect')}</button></div>`;
+}
+function agendaHtml() {
+  if (!G || !G.agenda || !G.agenda.length) return '';
+  const dk = dayKey(), rows = G.agenda.filter((a) => ymd(Date.parse(a.start)) === dk || (a.allDay && ymd(Date.parse(a.start)) <= dk && ymd(Date.parse(a.end) - 1) >= dk));
+  if (!rows.length) return '';
+  return `<section class="grp"><h2>${esc(t('gAgenda'))} <span class="n">${rows.length}</span></h2><ul class="list">${rows.map((a) => `<li class="item agenda"><span class="check" aria-hidden="true">${ic('cal', 18)}</span><div class="body"><span class="txt" dir="auto">${esc(a.text)}</span>${a.allDay ? '' : `<span class="meta"><span class="due">${ic('clock', 14)}${esc(hhmm(new Date(a.start)))}</span></span>`}</div></li>`).join('')}</ul></section>`;
+}
+window.addEventListener('online', () => gKick(500));
+setInterval(() => { if (document.visibilityState === 'visible') gKick(0); }, 5 * 60000);
 
 /* ───────────── events ───────────── */
 document.addEventListener('click', (e) => {
@@ -1176,7 +1356,10 @@ document.addEventListener('click', (e) => {
     case 'notify': if (CAP) NNotif.requestPermissions().then((p) => { nPerm = p.display; openSettings(); scheduleNative(); }).catch(() => {}); else Notification.requestPermission().then(() => openSettings()); break;
     case 'export': exportAll(); break;
     case 'import': $('#importFile').click(); break;
-    case 'wipe': if (confirm(t('wipeQ'))) { S.items = []; commit(); closeSheet(); toast(t('wiped')); } break;
+    case 'wipe': if (confirm(t('wipeQ'))) { const had = !!G; if (had) { G = null; gSave(); } S.items = []; commit(); closeSheet(); toast(t(had ? 'gWipeKeep' : 'wiped')); } break;
+    case 'g-connect': { const v = ($('#gLink') || {}).value || ''; gConnect(v); break; }
+    case 'g-sync': gSync().then(() => sheet.open && openSettings()); break;
+    case 'g-off': if (confirm(t('gOffQ'))) { G = null; gSave(); openSettings(); toast(t('gOff')); } break;
   }
 });
 document.addEventListener('change', (e) => {
@@ -1190,7 +1373,7 @@ const capInput = $('#capInput');
 capInput.addEventListener('input', () => { $('#capSend').disabled = !capInput.value.trim(); });
 $('#capForm').addEventListener('submit', (e) => { e.preventDefault(); const v = capInput.value; capInput.value = ''; $('#capSend').disabled = true; handle(v, false); });
 $('#searchInput').addEventListener('input', (e) => { query = e.target.value.trim(); render(); });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { S = load(); schedule(); render(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { S = load(); G = gLoad(); schedule(); render(); gKick(300); } });
 setInterval(() => { if (document.visibilityState === 'visible' && !sheet.open) render(); }, 60000);
 if (window.speechSynthesis) speechSynthesis.getVoices();
 if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (e) => { const d = e.data || {}; if (d.act && d.id) doAct(d.act, d.id); });
@@ -1203,6 +1386,8 @@ schedule(); render(); nativeInit();
   if (qp.get('act') && qp.get('id')) doAct(qp.get('act'), qp.get('id'));
   if (qp.has('listen') || (S.settings.autoListen && !qp.get('act'))) setTimeout(listen, 350);
   if ([...qp.keys()].length) history.replaceState(null, '', './');
+  if (/connect=/.test(location.hash)) { const link = location.hash; history.replaceState(null, '', './'); gConnect(link); }
+  else gKick(800);
 }
 </script>
 </body>
