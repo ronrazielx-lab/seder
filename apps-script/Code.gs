@@ -1,5 +1,5 @@
 /**
- * סדר (Seder) backend: a Google Apps Script web app that runs inside Ron's own Google account.
+ * מייק (Mike) backend: a Google Apps Script web app that runs inside Ron's own Google account.
  *
  * It is the only thing that touches his Google data. Seder (the phone app) sends it requests with a shared
  * secret; it writes and reads Google Tasks, Google Calendar and a log spreadsheet in Drive. Nothing is sent
@@ -11,11 +11,11 @@
  *   task without a date     → Google Tasks, list "Inbox"
  *   shopping item           → Google Tasks, list "Shopping"
  *   note                    → a row in the log
- *   everything that happens → a row in the log spreadsheet "Seder log" (Drive)
+ *   everything that happens → a row in the log spreadsheet "Mike log" (Drive)
  *   Gmail, once a day       → emails that need something from Ron become tasks in "Inbox" (only sender, subject
  *                             and Gmail's short preview are read, never the full body); old Promotions leave the
  *                             inbox (archived, never deleted)
- *   Codex jobs              → a queue the PC runner takes from; what Codex makes goes to Drive, "Seder Codex"
+ *   Codex jobs              → a queue the PC runner takes from; what Codex makes goes to Drive, "Mike Codex"
  *
  * Setup (once): run setup() from the editor and approve. It creates the lists and the log, and prints the
  * shared secret to the execution log. Then Deploy → Web app, execute as me, access: anyone.
@@ -24,7 +24,7 @@
 const VERSION = 3;
 const TZ = Session.getScriptTimeZone();
 const LIST_TITLES = { inbox: 'Inbox', shopping: 'Shopping' };
-const LOG_TITLE = 'Seder log';
+const LOG_TITLE = 'Mike log';
 const DONE_MARK = '✓ ';
 const EVENT_MINUTES = 30;
 const EVENT_WINDOW_DAYS = { back: 3, ahead: 60 };
@@ -497,7 +497,7 @@ function installGmailTrigger() {
 /*
  * Seder can hand a task to Codex, which runs on Ron's PC with his own ChatGPT account (seder-codex runner).
  * Each job lives in its own script property (a property holds at most 9 KB). States: queued → working → ready | failed.
- * What Codex makes is saved in Drive under "Seder Codex/<date> <task>", created by this script (drive.file scope:
+ * What Codex makes is saved in Drive under "Mike Codex/<date> <task>", created by this script (drive.file scope:
  * it can only see files it made itself).
  */
 
@@ -574,7 +574,7 @@ function codexRoot() {
   if (id) {
     try { if (!Drive.Files.get(id, { fields: 'id,trashed' }).trashed) return id; } catch (err) { /* deleted: make a new one */ }
   }
-  const f = Drive.Files.create({ name: 'Seder Codex', mimeType: 'application/vnd.google-apps.folder' });
+  const f = Drive.Files.create({ name: 'Mike Codex', mimeType: 'application/vnd.google-apps.folder' });
   props().setProperty('CODEX_FOLDER', f.id);
   return f.id;
 }
@@ -591,10 +591,10 @@ function setup() {
   CalendarApp.getDefaultCalendar();
   installGmailTrigger();
   Logger.log('Gmail check: ' + JSON.stringify(gmailScan(true)));
-  Logger.log('Seder is set up. Log: ' + SpreadsheetApp.openById(props().getProperty('LOG_ID')).getUrl());
+  Logger.log('Mike is set up. Log: ' + SpreadsheetApp.openById(props().getProperty('LOG_ID')).getUrl());
 }
 
-/** Prints the shared secret (for connecting Seder). */
+/** Prints the shared secret (for connecting Mike). */
 function showSecret() {
   Logger.log(props().getProperty('SECRET'));
 }

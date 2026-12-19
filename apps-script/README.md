@@ -1,4 +1,4 @@
-# סדר backend (Google Apps Script)
+# מייק (Mike) backend (Google Apps Script)
 
 Runs inside Ron's own Google account and is the only code that touches his Google data. Seder sends it requests
 with a shared secret. It writes and reads:

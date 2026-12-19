@@ -1,4 +1,4 @@
-# סדר (Seder): a private personal assistant
+# מייק (Mike): a private personal assistant
 
 One place for tasks, reminders, shopping and notes. You talk to it or type to it. It runs only on your phone,
 with no server, no account and no AI service, so nothing you save leaves the device.

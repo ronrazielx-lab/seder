@@ -9,13 +9,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="סדר">
+<meta name="apple-mobile-web-app-title" content="מייק">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="עוזר אישי פרטי: משימות, תזכורות, קניות ופתקים, בדיבור. הכל נשמר רק בטלפון.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<title>סדר</title>
+<title>מייק</title>
 <style>
 :root{
   --bg:#F6F7FB; --card:#FFFFFF; --card2:#F5F6F8; --ink:#323338; --muted:#676879; --line:#E6E9EF;
@@ -319,7 +319,7 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
 const many = (n, one, pl) => (n === 1 ? one : `${n} ${pl}`);
 const STR = {
   he: {
-    app: 'סדר', today: 'היום', tasks: 'משימות', shop: 'קניות', notes: 'פתקים', tomorrow: 'מחר', yesterday: 'אתמול',
+    app: 'מייק', today: 'היום', tasks: 'משימות', shop: 'קניות', notes: 'פתקים', tomorrow: 'מחר', yesterday: 'אתמול',
     placeholder: 'כתבו או דברו…', send: 'שליחה', mic: 'דיבור', search: 'חיפוש', settings: 'הגדרות', searchPh: 'חיפוש בכל הדברים…',
     gMorning: 'בוקר טוב', gNoon: 'צהריים טובים', gEvening: 'ערב טוב', gNight: 'לילה טוב',
     sumToday: (n, l, d) => [n ? `${many(n, 'דבר אחד', 'דברים')} להיום` : 'אין משימות להיום', l ? `${l} באיחור` : '', d ? `✓ ${d} הושלמו היום` : ''].filter(Boolean).join(' · '),
@@ -342,7 +342,7 @@ const STR = {
     sMorning: 'התוכנית להיום', sMorningSub: 'מתי לקבל סיכום בוקר', sEvening: 'סגירת יום', sEveningSub: 'מתי לעבור על מה שנשאר פתוח', sAuto: 'להקשיב מיד בפתיחה', sAutoSub: 'המיקרופון נפתח כשנכנסים לאפליקציה',
     sNotify: 'התראות', sNotifySub: 'תזכורות קופצות כשהאפליקציה פתוחה או ברקע. לתזכורת שתצלצל תמיד, "ליומן".', on: 'פעילות', enable: 'הפעלה', blocked: 'חסומות בדפדפן',
     sBackup: 'גיבוי', sBackupSub: (n) => `${n} פריטים שמורים בטלפון הזה`, exp: 'שמירת קובץ גיבוי', imp: 'שחזור מקובץ', wipe: 'מחיקת הכל',
-    wipeQ: 'למחוק את כל המשימות, הפתקים והקניות מהטלפון הזה? אי אפשר לבטל את זה.', wiped: 'הכל נמחק', imported: (n) => `שוחזרו ${n} פריטים`, badFile: 'הקובץ לא נראה כמו גיבוי של סדר',
+    wipeQ: 'למחוק את כל המשימות, הפתקים והקניות מהטלפון הזה? אי אפשר לבטל את זה.', wiped: 'הכל נמחק', imported: (n) => `שוחזרו ${n} פריטים`, badFile: 'הקובץ לא נראה כמו גיבוי של מייק',
     privacy: 'הכל נשמר רק בטלפון הזה: אין שרת, אין חשבון, ושום דבר לא נשלח מהאפליקציה. שימו לב: את זיהוי הדיבור מבצע הדפדפן (בכרום זה שירות של Google), אז דברים רגישים במיוחד עדיף להקליד.',
     noResults: 'לא נמצא כלום', results: 'תוצאות',
     sayAdded: (x) => `רשמתי: ${x}`, sayShop: (l) => `הוספתי לקניות: ${l}`, sayNote: 'שמרתי את הפתק',
@@ -365,7 +365,7 @@ const STR = {
     privacyG: 'מחובר ל-Google: משימות, קניות ותזכורות נשמרים גם ב-Google Tasks וביומן שלך, דרך סקריפט שרץ בחשבון שלך בלבד. שום שירות אחר לא רואה אותם.', sNotifySubNative: 'תזכורות ונדנודים מצלצלים גם כשהאפליקציה סגורה.'
   },
   en: {
-    app: 'Seder', today: 'Today', tasks: 'Tasks', shop: 'Shopping', notes: 'Notes', tomorrow: 'Tomorrow', yesterday: 'Yesterday',
+    app: 'Mike', today: 'Today', tasks: 'Tasks', shop: 'Shopping', notes: 'Notes', tomorrow: 'Tomorrow', yesterday: 'Yesterday',
     placeholder: 'Type or speak…', send: 'Send', mic: 'Speak', search: 'Search', settings: 'Settings', searchPh: 'Search everything…',
     gMorning: 'Good morning', gNoon: 'Good afternoon', gEvening: 'Good evening', gNight: 'Good night',
     sumToday: (n, l, d) => [n ? `${n} thing${n === 1 ? '' : 's'} for today` : 'Nothing due today', l ? `${l} overdue` : '', d ? `✓ ${d} done today` : ''].filter(Boolean).join(' · '),
@@ -388,7 +388,7 @@ const STR = {
     sMorning: "Today's plan", sMorningSub: 'When to get the morning summary', sEvening: 'Close the day', sEveningSub: 'When to go over what is still open', sAuto: 'Listen on open', sAutoSub: 'The mic starts when you open the app',
     sNotify: 'Notifications', sNotifySub: 'Reminders pop up while the app is open or in the background. For an alarm that always rings, use "Calendar".', on: 'On', enable: 'Turn on', blocked: 'Blocked in browser',
     sBackup: 'Backup', sBackupSub: (n) => `${n} items stored on this phone`, exp: 'Save backup file', imp: 'Restore from file', wipe: 'Delete everything',
-    wipeQ: 'Delete all tasks, notes and shopping items from this phone? This cannot be undone.', wiped: 'Everything deleted', imported: (n) => `Restored ${n} items`, badFile: "That file doesn't look like a Seder backup",
+    wipeQ: 'Delete all tasks, notes and shopping items from this phone? This cannot be undone.', wiped: 'Everything deleted', imported: (n) => `Restored ${n} items`, badFile: "That file doesn't look like a Mike backup",
     privacy: "Everything stays on this phone: no server, no account, and the app sends nothing anywhere. Note: speech recognition is done by your browser (in Chrome that's a Google service), so type anything especially sensitive.",
     noResults: 'Nothing found', results: 'Results',
     sayAdded: (x) => `Got it: ${x}`, sayShop: (l) => `Added to shopping: ${l}`, sayNote: 'Note saved',
@@ -607,7 +607,7 @@ const EN_RULES = [
 
 
 /* ───────────── repeating tasks ───────────── */
-// rep: {u:'d'|'w'|'m'|'y', n, dom?: 1..31 | -1 (last day), wd?: 0..6}. Repeats live in Seder; Google gets one task at a time.
+// rep: {u:'d'|'w'|'m'|'y', n, dom?: 1..31 | -1 (last day), wd?: 0..6}. Repeats live in the app; Google gets one task at a time.
 const HE_N = { 'שניים': 2, 'שתיים': 2, 'שלושה': 3, 'שלוש': 3, 'ארבעה': 4, 'ארבע': 4, 'חמישה': 5, 'חמש': 5, 'שישה': 6, 'שש': 6 };
 const EN_N = { two: 2, three: 3, four: 4, five: 5, six: 6, other: 2 };
 function parseRepeat(s, he) {
@@ -965,7 +965,7 @@ async function scheduleNativeNow() {
     if (list.length) await NNotif.schedule({ notifications: list.slice(0, 400) });
   } catch (e) { console.warn('schedule', e); }
 }
-// Text shared into the app ("Share to סדר" from WhatsApp, Gmail, …): file it, then open it for a quick check.
+// Text shared into the app ("Share to מייק" from WhatsApp, Gmail, …): file it, then open it for a quick check.
 function sharedIn(text) {
   text = String(text).trim().slice(0, 4000); if (!text) return;
   let it;
@@ -1151,7 +1151,7 @@ function toICS(it) {
   download(L.join('\r\n'), 'reminder.ics', 'text/calendar');
 }
 function exportAll() {
-  download(JSON.stringify({ app: 'seder', v: 1, exported: new Date().toISOString(), items: S.items, settings: S.settings }, null, 1), `seder-backup-${dayKey()}.json`, 'application/json');
+  download(JSON.stringify({ app: 'seder', v: 1, exported: new Date().toISOString(), items: S.items, settings: S.settings }, null, 1), `mike-backup-${dayKey()}.json`, 'application/json');
 }
 async function importFile(file) {
   try {
