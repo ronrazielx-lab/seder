@@ -363,7 +363,7 @@ const HE = (w, pre) => '(?<![\\u0590-\\u05FF])[' + (pre || 'הלבו') + ']?' + 
 const GMAIL_KW = [
   { cat: 'money', re: new RegExp('חשבון לתשלום|חשבונית|תשלום|' + HE('חוב') + '|יתרה|הוראת קבע|invoice|\\bbill\\b|payment (?:due|failed|declined)|amount due|overdue|past due|balance due', 'i') },
   { cat: null, re: new RegExp(HE('תור', 'הלו') + '|פגישה|זימון|appointment|reservation|your booking', 'i') },
-  { cat: null, re: /מועד אחרון|פג תוקף|יפוג|חידוש|לחדש|נדרשת פעולה|expir(?:es|ing|ed)|renewal|renew\b|deadline|action required/i },
+  { cat: 'money', re: /מועד אחרון|פג תוקף|יפוג|חידוש|לחדש|נדרשת פעולה|expir(?:es|ing|ed)|renewal|renew\b|deadline|action required/i },
   { cat: 'errands', re: /ממתינה? לאיסוף|לאיסוף|ready for pick ?up|awaiting (?:pick ?up|collection)/i },
 ];
 const GMAIL_PAID = new RegExp(HE('קבלה') + '|' + /תודה על (?:התשלום|הרכישה|הזמנתך)|התשלום (?:התקבל|בוצע)|שולם|receipt|payment (?:received|successful|confirmed)|thank you for your (?:order|payment|purchase)|order confirm/.source, 'i');
@@ -409,7 +409,7 @@ function gmailScan(dry) {
     if (!c) return;
     out[c.why]++;
     if (dry) return;
-    putTask({ type: 'task', text: c.text, cat: c.cat, note: 'https://mail.google.com/mail/u/' + me + '/#all/' + id }, listId('inbox'), null);
+    putTask({ type: 'task', text: c.text, cat: c.cat, date: c.date || null, note: 'https://mail.google.com/mail/u/' + me + '/#all/' + id }, listId('inbox'), null);
     seen[id] = Math.floor(now / 864e5);
     out.added++;
   });
@@ -468,8 +468,38 @@ function gmailCandidate(f) {
   if (f.category === 'promotions' || f.category === 'social' || f.category === 'forums') return null;
   const robot = f.bulk || GMAIL_ROBOT.test(f.fromAddr || '');
   if (f.category === 'primary' && !robot) return { text: text, cat: cat, why: 'personal' };
-  if (kw && !GMAIL_PAID.test(hay)) return { text: text, cat: cat, why: 'notice' };
+  if (kw && !GMAIL_PAID.test(hay)) {
+    // A bill or renewal with a date in it: remind 3 days before (or today, if that's sooner).
+    const due = cat === 'money' ? gmailDue(hay, f.now || Date.now()) : null;
+    if (!due) return { text: text, cat: cat, why: 'notice' };
+    const when = Math.max(due - 3 * 864e5, f.now || Date.now());
+    return { text: text + ' · ' + (/[\u0590-\u05FF]/.test(hay) ? 'עד ' : 'due ') + new Date(due).getDate() + '/' + (new Date(due).getMonth() + 1), cat: cat, why: 'notice', date: Utilities.formatDate(new Date(when), Session.getScriptTimeZone(), 'yyyy-MM-dd') };
+  }
   return null;
+}
+
+const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11, 'ינואר': 0, 'פברואר': 1, 'מרץ': 2, 'מרס': 2, 'אפריל': 3, 'מאי': 4, 'יוני': 5, 'יולי': 6, 'אוגוסט': 7, 'ספטמבר': 8, 'אוקטובר': 9, 'נובמבר': 10, 'דצמבר': 11 };
+
+/** The first date in the text that is today or later (within ~13 months): 15/01, 15.1.27, 15/01/2027, Jan 15, 15 January, 15 בינואר. Day first, as in Israel. Returns ms or null. */
+function gmailDue(s, now) {
+  const today = new Date(now); today.setHours(0, 0, 0, 0);
+  const found = [];
+  const add = (d, m, y) => {
+    if (m < 0 || m > 11 || d < 1 || d > 31) return;
+    let yr = y == null ? today.getFullYear() : (y < 100 ? 2000 + y : y);
+    let t = new Date(yr, m, d);
+    if (t.getDate() !== d) return;
+    if (y == null && t < today) { if (today - t < 90 * 864e5) return; t = new Date(yr + 1, m, d); } // just passed: not next year's
+    if (t >= today && t - today < 400 * 864e5) found.push(+t);
+  };
+  let r; const num = /(?:^|[^\d])(\d{1,2})[\/.](\d{1,2})(?:[\/.](\d{2}|\d{4}))?(?![\d\/.])/g;
+  while ((r = num.exec(s))) add(+r[1], +r[2] - 1, r[3] ? +r[3] : null);
+  const mon = Object.keys(MONTHS).join('|');
+  const a = new RegExp('(\\d{1,2})\\s*(?:ב|of\\s+)?(' + mon + ')[a-z\\u0590-\\u05FF]*\\.?(?:\\s*,?\\s*(\\d{4}))?', 'gi');
+  while ((r = a.exec(s))) add(+r[1], MONTHS[r[2].toLowerCase()], r[3] ? +r[3] : null);
+  const b = new RegExp('(' + mon + ')[a-z]*\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:\\s*,?\\s*(\\d{4}))?', 'gi');
+  while ((r = b.exec(s))) add(+r[2], MONTHS[r[1].toLowerCase()], r[3] ? +r[3] : null);
+  return found.length ? Math.min.apply(null, found) : null;
 }
 
 function addrOf(from) {

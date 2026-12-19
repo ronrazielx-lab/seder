@@ -418,10 +418,12 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 /* ───────────── areas (auto-categories) ───────────── */
 const CATS = [
   { id: 'health', he: 'בריאות', en: 'Health', c: '#E2445C', kw: 'רופא רופאה תור קופת_חולים מכבי כללית מאוחדת לאומית תרופה תרופות מרשם בדיקה בדיקות שיניים אימון כושר פיזיותרפיה doctor dentist appointment pharmacy prescription pills medicine checkup gym workout therapy' },
-  { id: 'money', he: 'כסף', en: 'Money', c: '#00C875', kw: 'לשלם תשלום תשלומים חשבון חשבונית ארנונה חשמל בנק משכנתא ביטוח מס מיסים החזר העברה כסף אשראי הלוואה pay bill bills invoice bank mortgage insurance tax taxes refund transfer money rent loan credit' },
+  { id: 'money', he: 'חשבונות וחידושים', en: 'Bills & renewals', c: '#00C875', kw: 'לשלם תשלום תשלומים חשבון חשבונית ארנונה חשמל בנק משכנתא ביטוח מס מיסים החזר העברה כסף אשראי הלוואה מנוי מנויים pay bill bills invoice bank mortgage insurance tax taxes refund transfer money rent loan credit subscription subscriptions renewal' },
   { id: 'car', he: 'רכב', en: 'Car', c: '#FDAB3D', kw: 'רכב אוטו טסט מוסך דלק צמיג צמיגים רישיון חניה car garage mechanic fuel tires tyres parking oil_change' },
   { id: 'work', he: 'עבודה', en: 'Work', c: '#579BFC', kw: 'עבודה פגישה ישיבה מייל אימייל לקוח לקוחות דוח מצגת בוס מנהל פרויקט דדליין הצעת_מחיר חוזה work meeting email client report deck slides presentation boss manager project deadline proposal contract' },
-  { id: 'family', he: 'משפחה', en: 'Family', c: '#FF5AC4', kw: 'ניל גן ילד ילדה ילדים אמא אבא סבתא סבא אחי אחותי אשתי בעלי יום_הולדת משפחה חיתולים neil kid kids daycare mom dad grandma grandpa wife husband birthday family diapers' },
+  { id: 'bday', he: 'ימי הולדת', en: 'Birthdays', c: '#FF7575', kw: 'יום_הולדת יומולדת ימי_הולדת מתנה מתנות יום_נישואין birthday bday gift gifts anniversary' },
+  { id: 'neil', he: 'ניל', en: 'Neil', c: '#FFCB00', kw: 'ניל גן גננת גננות צהרון חוג חיתולים טיטולים מטפלת neil daycare kindergarten preschool nanny diapers' },
+  { id: 'family', he: 'משפחה', en: 'Family', c: '#FF5AC4', kw: 'ילד ילדה ילדים אמא אבא סבתא סבא אחי אחותי אשתי בעלי משפחה kid kids mom dad grandma grandpa wife husband family' },
   { id: 'home', he: 'בית', en: 'Home', c: '#A25DDC', kw: 'לנקות ניקיון כביסה כלים לתקן תיקון טכנאי אינסטלטור חשמלאי נורה זבל מזגן בית דירה גינה עציצים מדיח לסדר clean laundry dishes fix repair plumber electrician bulb trash garbage home house garden plants vacuum' },
   { id: 'errands', he: 'סידורים', en: 'Errands', c: '#9D99B9', kw: 'דואר חבילה להחזיר לאסוף להזמין משלוח לחדש דרכון תעודת_זהות post_office package parcel return pick_up renew passport' }
 ].map((c) => ({ ...c, kw: c.kw.split(' ').map((k) => k.replace(/_/g, ' ')) }));
@@ -1466,7 +1468,7 @@ const aiOn = () => !!(S.settings.aiKey && /^sk-/.test(S.settings.aiKey) && navig
 async function aiParse(raw) {
   const now = new Date();
   const sys = `You turn one short note that a person said or typed into JSON for their personal organizer app. Now: ${dayKey(now)} ${hhmm(now)}, ${new Intl.DateTimeFormat('en-GB', { weekday: 'long' }).format(now)}, Israel time.
-Reply with JSON only: {"kind":"task"|"shop"|"note","text":string,"items":[string],"date":"YYYY-MM-DD"|null,"time":"HH:MM"|null,"area":"health"|"money"|"car"|"work"|"family"|"home"|"errands"|null,"repeat":null|{"unit":"day"|"week"|"month"|"year","every":number,"day_of_month":number|null,"weekday":0-6|null}}
+Reply with JSON only: {"kind":"task"|"shop"|"note","text":string,"items":[string],"date":"YYYY-MM-DD"|null,"time":"HH:MM"|null,"area":"health"|"money"|"car"|"work"|"bday"|"neil"|"family"|"home"|"errands"|null,"repeat":null|{"unit":"day"|"week"|"month"|"year","every":number,"day_of_month":number|null,"weekday":0-6|null}}
 Rules: keep the person's language (Hebrew stays Hebrew). "text" is short and clear, without the date, time and repeat words and without "remind me". kind "shop" = things to buy: put each product in "items". kind "note" = information to keep, not something to do. Otherwise "task". Fill date and time only when said or clearly implied ("tomorrow", "on Sunday", "at 5" means 17:00 unless it says morning). day_of_month -1 means the last day of the month; weekday 0 is Sunday.`;
   const model = S.settings.aiModel || 'gpt-5-mini';
   const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 10000);
@@ -1800,6 +1802,11 @@ if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message',
 
 /* ───────────── start ───────────── */
 if (!CAP && 'serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// Once: tasks filed under Family (or nowhere) that are about Neil or a birthday move to the new areas.
+if (!S.meta.cats2) {
+  for (const i of S.items) if (i.type === 'task' && (!i.cat || i.cat === 'family')) { const g = guessCat(i.text); if (g === 'neil' || g === 'bday') i.cat = g; }
+  S.meta.cats2 = 1; save();
+}
 schedule(); render(); nativeInit();
 {
   const qp = new URLSearchParams(location.search);
