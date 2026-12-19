@@ -353,7 +353,7 @@ function log(source, kind, text, detail) {
  *   - a personal email in Primary from a real person, that he hasn't answered
  *   - a bill, appointment, deadline or pickup notice, even from an automated sender (Primary or Updates)
  * Promotions, Social and Forums are skipped, and so are receipts, threads he answered last, and mail he sent.
- * It reads only headers and Gmail's short preview (format "metadata"), with the read-only Gmail scope.
+ * It reads only headers and Gmail's short preview (format "metadata"); it never deletes mail.
  * One task per email thread, ever: threads that made a task are remembered for 45 days.
  */
 
