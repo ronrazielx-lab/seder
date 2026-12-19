@@ -704,7 +704,7 @@ function afterTriage() {
 // In the Android app the same page runs in a WebView and uses the phone's own alarms, speech and sharing.
 const CAP = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.registerPlugin);
 const plug = (n) => (CAP ? window.Capacitor.registerPlugin(n) : null);
-const NSpeech = plug('SpeechRecognition'), NTTS = plug('TextToSpeech'), NNotif = plug('LocalNotifications'), NFs = plug('Filesystem'), NShare = plug('Share'), NSederShare = plug('SederShare');
+const NSpeech = plug('SpeechRecognition'), NTTS = plug('TextToSpeech'), NNotif = plug('LocalNotifications'), NFs = plug('Filesystem'), NShare = plug('Share'), NSederShare = plug('SederShare'), NSederSync = plug('SederSync');
 let nPerm = 'prompt';
 const nid = (id, k) => { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) | 0; return (Math.abs(h) % 100000000) * 10 + 100 + k; };
 const NICON = { smallIcon: 'ic_stat_seder', iconColor: '#2E7D6B' };
@@ -726,6 +726,7 @@ async function nativeInit() {
     await NSederShare.addListener('shared', (d) => { if (d && d.text) sharedIn(d.text); });
     const r = await NSederShare.take(); if (r && r.text) sharedIn(r.text);
   } catch (e) { console.warn('share', e); }
+  nativeSyncSeen(); nativeSyncSet();
   scheduleNative();
 }
 // Hands every upcoming ring (reminder + nags, morning plan, evening review) to Android's alarm clock.
@@ -1176,7 +1177,15 @@ function gLoad() {
   try { const x = JSON.parse(localStorage.getItem(GKEY)); if (x && x.url && x.key) return { mirror: {}, agenda: [], last: 0, err: '', ...x }; } catch (e) {}
   return null;
 }
-function gSave() { if (G) localStorage.setItem(GKEY, JSON.stringify(G)); else localStorage.removeItem(GKEY); }
+function gSave() { if (G) localStorage.setItem(GKEY, JSON.stringify(G)); else localStorage.removeItem(GKEY); nativeSyncSet(); }
+// Android only: lets the app check Google in the background (every 30 min, app closed) and say when
+// something new arrived. It is told which Google items this phone already has, so it never announces those.
+function nativeSyncSet() {
+  if (!CAP || !NSederSync) return;
+  const conf = G && G.last ? { url: G.url, key: G.key, lang: S.settings.ui, known: Object.values(G.mirror || {}).map((m) => m.ref && m.ref.id).filter(Boolean) } : {};
+  try { NSederSync.configure(conf).catch(() => {}); } catch (e) {}
+}
+const nativeSyncSeen = () => { if (CAP && NSederSync) try { NSederSync.clearNotice().catch(() => {}); } catch (e) {} };
 const ymd = (ms) => dayKey(new Date(ms));
 const fromYmd = (s) => { const [y, m, d] = s.split('-').map(Number); return +new Date(y, m - 1, d); };
 function gWire(it) {
@@ -1373,7 +1382,7 @@ const capInput = $('#capInput');
 capInput.addEventListener('input', () => { $('#capSend').disabled = !capInput.value.trim(); });
 $('#capForm').addEventListener('submit', (e) => { e.preventDefault(); const v = capInput.value; capInput.value = ''; $('#capSend').disabled = true; handle(v, false); });
 $('#searchInput').addEventListener('input', (e) => { query = e.target.value.trim(); render(); });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { S = load(); G = gLoad(); schedule(); render(); gKick(300); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { S = load(); G = gLoad(); schedule(); render(); gKick(300); nativeSyncSeen(); } });
 setInterval(() => { if (document.visibilityState === 'visible' && !sheet.open) render(); }, 60000);
 if (window.speechSynthesis) speechSynthesis.getVoices();
 if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (e) => { const d = e.data || {}; if (d.act && d.id) doAct(d.act, d.id); });
