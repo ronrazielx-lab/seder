@@ -253,6 +253,17 @@ section.grp ul.list{border-inline-start:6px solid var(--gc,var(--line))}
 .mc i{display:block;height:4px;border-radius:2px;background:var(--cc)}
 .mc em{font-style:normal;font-size:10px;color:var(--muted);text-align:center;line-height:1}
 .mc .ok{color:var(--ok);align-self:center}
+.rep,.cx{display:inline-flex;align-items:center;gap:3px;font-size:12px;color:var(--purple);font-weight:600}
+.cx{color:var(--muted)} .cx.cx-ready{color:var(--ok);text-decoration:underline} .cx.cx-failed{color:var(--late)} .cx.cx-working{color:var(--accent)}
+.aibox{border:1px dashed var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:10px}
+.aihead{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--purple)}
+.cxstat{display:flex;align-items:center;gap:8px;font-size:14px;background:var(--card2);border-radius:10px;padding:8px 10px}
+.cxstat small{display:block;color:var(--muted);font-size:12.5px;white-space:pre-wrap}
+.cxstat.cx-ready .ic{color:var(--ok)} .cxstat.cx-failed .ic{color:var(--late)}
+.sheet label.chk{flex-direction:row;align-items:center;gap:8px;font-weight:500;color:var(--ink);font-size:14px}
+.sheet label.chk input{width:auto}
+#eCodex:not([hidden]){display:flex;flex-direction:column;gap:10px}
+#sAiKey{flex:1;border:1px solid var(--line);background:var(--card2);border-radius:12px;padding:11px 12px}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -343,6 +354,12 @@ const STR = {
     gPastePh: 'הדביקו כאן את קישור החיבור', gConnecting: 'מתחבר…', gConnected: 'מחובר ל-Google. הפריטים עוברים ליומן ולמשימות.', gBad: 'הקישור לא תקין', gFail: 'החיבור נכשל. בדקו את הקישור ואת האינטרנט.',
     gOffQ: 'לנתק את Google? מה שכבר ב-Google יישאר שם, ומעכשיו הכל יישמר רק בטלפון.', gOff: 'נותק מ-Google', gWipeKeep: 'נמחק מהטלפון. מה שב-Google נשאר שם, והחיבור נותק.',
     gAgenda: 'ביומן', gNow: 'עכשיו', gMinAgo: (n) => `לפני ${n} דק׳`, gAt: (h) => `ב-${h}`,
+    fRep: 'חוזר', rNone: 'לא חוזר', rD: 'כל יום', rW: 'כל שבוע', rW2: 'כל שבועיים', rM: 'כל חודש', rM1: 'כל תחילת חודש', rMEnd: 'כל סוף חודש', rY: 'כל שנה',
+    rN: (n, u) => `כל ${n} ${{ d: 'ימים', w: 'שבועות', m: 'חודשים', y: 'שנים' }[u]}`, rWd: (w) => `כל יום ${w}`, rDom: (d) => `כל ${d} לחודש`, nextRep: (x) => `הבא: ${x}`,
+    aiHelp: 'עזרה בהכנה', cxWhat: 'מה Codex צריך להכין?', cxAuto: 'להכין שוב בכל פעם שזה חוזר', cxSend: 'שליחה ל-Codex', cxCancel: 'ביטול',
+    cxSent: 'נשלח ל-Codex. התוצר יופיע כאן כשיהיה מוכן (המחשב צריך להיות דלוק).', cxFail: 'לא הצלחתי לשלוח ל-Codex. בדקו את החיבור ל-Google.', cxOpen: 'פתיחת התוצר',
+    cx_queued: 'ממתין ל-Codex', cx_working: 'Codex מכין', cx_ready: 'מוכן', cx_failed: 'Codex נכשל', gptAsk: (x) => `עזור לי להכין את זה: ${x}`, gptDue: 'עד', gptCopied: 'הבקשה הועתקה. הדביקו ב-ChatGPT.',
+    sAi: 'הבנה חכמה (OpenAI)', sAiSub: 'אופציונלי: מפתח API אישי. מה שאומרים נשלח ל-OpenAI בחשבון שלך כדי להבין אותו טוב יותר. בלי מפתח, ההבנה נעשית בטלפון.', sAiPh: 'מפתח API (sk-…)', aiOn: 'פעיל', thinking: 'רגע…', widgetEmpty: 'היום פנוי ✨',
     vDay: 'יום', vWeek: 'שבוע', vMonth: 'חודש', prev: 'הקודם', next: 'הבא', schedule: 'לו״ז', anytime: 'במהלך היום', freeDay: 'פנוי',
     dayClear: 'אין כלום ביום הזה.', openDay: 'לתצוגת היום', byTime: 'לפי זמן', byArea: 'לפי תחום', noArea: 'בלי תחום', stToday: 'להיום', stLate: 'באיחור', stDone: 'בוצעו',
     privacyG: 'מחובר ל-Google: משימות, קניות ותזכורות נשמרים גם ב-Google Tasks וביומן שלך, דרך סקריפט שרץ בחשבון שלך בלבד. שום שירות אחר לא רואה אותם.', sNotifySubNative: 'תזכורות ונדנודים מצלצלים גם כשהאפליקציה סגורה.'
@@ -383,6 +400,12 @@ const STR = {
     gPastePh: 'Paste the connect link here', gConnecting: 'Connecting…', gConnected: 'Connected to Google. Your items are moving to Calendar and Tasks.', gBad: 'That link is not valid', gFail: 'Could not connect. Check the link and the internet.',
     gOffQ: 'Disconnect Google? What is already in Google stays there; from now on everything stays on this phone only.', gOff: 'Disconnected from Google', gWipeKeep: 'Deleted from this phone. What is in Google stays there, and Google is disconnected.',
     gAgenda: 'In your calendar', gNow: 'just now', gMinAgo: (n) => `${n} min ago`, gAt: (h) => `at ${h}`,
+    fRep: 'Repeats', rNone: "Doesn't repeat", rD: 'Every day', rW: 'Every week', rW2: 'Every 2 weeks', rM: 'Every month', rM1: 'Start of every month', rMEnd: 'End of every month', rY: 'Every year',
+    rN: (n, u) => `Every ${n} ${{ d: 'days', w: 'weeks', m: 'months', y: 'years' }[u]}`, rWd: (w) => `Every ${w}`, rDom: (d) => `Monthly on the ${d}`, nextRep: (x) => `Next: ${x}`,
+    aiHelp: 'Help preparing it', cxWhat: 'What should Codex prepare?', cxAuto: 'Prepare it again every time it repeats', cxSend: 'Send to Codex', cxCancel: 'Cancel',
+    cxSent: "Sent to Codex. The result shows up here when it's ready (the PC needs to be on).", cxFail: "Couldn't send to Codex. Check the Google connection.", cxOpen: 'Open the result',
+    cx_queued: 'Waiting for Codex', cx_working: 'Codex is on it', cx_ready: 'Ready', cx_failed: 'Codex failed', gptAsk: (x) => `Help me prepare this: ${x}`, gptDue: 'Due', gptCopied: 'Request copied. Paste it in ChatGPT.',
+    sAi: 'Smart understanding (OpenAI)', sAiSub: 'Optional: your own API key. What you say is sent to OpenAI on your account so it is understood better. Without a key, understanding happens on the phone.', sAiPh: 'API key (sk-…)', aiOn: 'On', thinking: 'One moment…', widgetEmpty: 'Your day is clear ✨',
     vDay: 'Day', vWeek: 'Week', vMonth: 'Month', prev: 'Previous', next: 'Next', schedule: 'Schedule', anytime: 'Any time', freeDay: 'Free',
     dayClear: 'Nothing on this day.', openDay: 'Open the day', byTime: 'By time', byArea: 'By area', noArea: 'No area', stToday: 'Today', stLate: 'Overdue', stDone: 'Done',
     privacyG: 'Connected to Google: tasks, shopping and reminders are also kept in your Google Tasks and Calendar, through a script that runs only in your own account. No other service sees them.', sNotifySubNative: 'Reminders and nags ring even when the app is closed.'
@@ -430,7 +453,10 @@ const P = {
   clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
-  chevL: '<path d="m15 18-6-6 6-6"/>', chevR: '<path d="m9 18 6-6-6-6"/>',
+  chevL: '<path d="m15 18-6-6 6-6"/>',
+  repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+  sparkle: '<path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0L14.06 8.5A2 2 0 0 0 15.5 9.94l6.14 1.58a.5.5 0 0 1 0 .96L15.5 14.06a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z"/>',
+  bot: '<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/>', chevR: '<path d="m9 18 6-6-6-6"/>',
   lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
   cal: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4"/>',
   trash: '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
@@ -579,6 +605,88 @@ const EN_RULES = [
   [/^(?:i\s+)?(?:need\s+to|have\s+to|must|should)\s+(.+)$/is, 'task']
 ];
 
+
+/* ───────────── repeating tasks ───────────── */
+// rep: {u:'d'|'w'|'m'|'y', n, dom?: 1..31 | -1 (last day), wd?: 0..6}. Repeats live in Seder; Google gets one task at a time.
+const HE_N = { 'שניים': 2, 'שתיים': 2, 'שלושה': 3, 'שלוש': 3, 'ארבעה': 4, 'ארבע': 4, 'חמישה': 5, 'חמש': 5, 'שישה': 6, 'שש': 6 };
+const EN_N = { two: 2, three: 3, four: 4, five: 5, six: 6, other: 2 };
+function parseRepeat(s, he) {
+  let r = null, hint = null;
+  const take = (re, fn) => { if (r) return; const mm = s.match(re); if (!mm) return; const x = fn(mm); if (x) { r = x; s = s.replace(mm[0], ' '); } };
+  const U = { 'ימים': 'd', 'שבועות': 'w', 'חודשים': 'm', 'שנים': 'y', day: 'd', week: 'w', month: 'm', year: 'y' };
+  const n = (x) => (/^\d+$/.test(x) ? +x : HE_N[x] || EN_N[String(x).toLowerCase()] || 1);
+  s = ` ${s} `;
+  if (he) {
+    take(/\s(?:ב)?כל\s+(?:יום\s+)?(ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת)(?=\s)/, (m) => ({ u: 'w', n: 1, wd: HE_DOW[m[1]] }));
+    take(/\s(?:ב)?כל\s+תחילת\s+(?:ה)?חודש(?=\s)|\sבתחילת\s+כל\s+חודש(?=\s)/, () => ({ u: 'm', n: 1, dom: 1 }));
+    take(/\s(?:ב)?כל\s+סוף\s+(?:ה)?חודש(?=\s)|\sבסוף\s+כל\s+חודש(?=\s)/, () => ({ u: 'm', n: 1, dom: -1 }));
+    take(/\s(?:ב)?כל\s+(\d{1,2})\s+(?:ל|ב)(?:ה)?חודש(?=\s)|\sב-?(\d{1,2})\s+(?:ל|ב)כל\s+חודש(?=\s)/, (m) => { const d = +(m[1] || m[2]); return d >= 1 && d <= 31 ? { u: 'm', n: 1, dom: d } : null; });
+    take(/\s(?:ב)?כל\s+(\d+|שניים|שתיים|שלושה|שלוש|ארבעה|ארבע|חמישה|חמש|שישה|שש)\s+(ימים|שבועות|חודשים|שנים)(?=\s)|\sפעם\s+ב-?(\d+)\s+(ימים|שבועות|חודשים|שנים)(?=\s)/, (m) => ({ u: U[m[2] || m[4]], n: n(m[1] || m[3]) }));
+    take(/\s(?:ב)?כל\s+בוקר(?=\s)/, () => { hint = 'ב-8 בבוקר'; return { u: 'd', n: 1 }; });
+    take(/\s(?:ב)?כל\s+(?:ערב|לילה)(?=\s)/, () => { hint = 'ב-20:00'; return { u: 'd', n: 1 }; });
+    take(/\s(?:ב)?כל\s+יום(?=\s)|\sמדי\s+יום(?=\s)/, () => ({ u: 'd', n: 1 }));
+    take(/\s(?:ב)?כל\s+שבועיים(?=\s)/, () => ({ u: 'w', n: 2 }));
+    take(/\s(?:ב)?כל\s+שבוע(?=\s)|\sפעם\s+בשבוע(?=\s)/, () => ({ u: 'w', n: 1 }));
+    take(/\s(?:ב)?כל\s+חודשיים(?=\s)/, () => ({ u: 'm', n: 2 }));
+    take(/\s(?:ב)?כל\s+חודש(?=\s)|\sפעם\s+בחודש(?=\s)/, () => ({ u: 'm', n: 1 }));
+    take(/\s(?:ב)?כל\s+שנה(?=\s)|\sפעם\s+בשנה(?=\s)/, () => ({ u: 'y', n: 1 }));
+  } else {
+    take(/\s(?:every|each)\s+(sunday|monday|tuesday|wednesday|thursday|friday|saturday)s?(?=\s)|\son\s+(sunday|monday|tuesday|wednesday|thursday|friday|saturday)s(?=\s)/i, (m) => ({ u: 'w', n: 1, wd: EN_DOW[(m[1] || m[2]).toLowerCase()] }));
+    take(/\s(?:at\s+the\s+)?(?:start|beginning)\s+of\s+(?:every|each)\s+month(?=\s)|\severy\s+(?:start|beginning)\s+of\s+(?:the\s+)?month(?=\s)|\son\s+the\s+(?:1st|first)\s+of\s+(?:every|each)\s+month(?=\s)/i, () => ({ u: 'm', n: 1, dom: 1 }));
+    take(/\s(?:at\s+the\s+)?end\s+of\s+(?:every|each)\s+month(?=\s)|\severy\s+end\s+of\s+(?:the\s+)?month(?=\s)/i, () => ({ u: 'm', n: 1, dom: -1 }));
+    take(/\son\s+the\s+(\d{1,2})(?:st|nd|rd|th)?\s+of\s+(?:every|each)\s+month(?=\s)|\s(?:every|each)\s+month\s+on\s+the\s+(\d{1,2})(?:st|nd|rd|th)?(?=\s)/i, (m) => { const d = +(m[1] || m[2]); return d >= 1 && d <= 31 ? { u: 'm', n: 1, dom: d } : null; });
+    take(/\severy\s+(\d+|two|three|four|five|six|other)\s+(days?|weeks?|months?|years?)(?=\s)/i, (m) => ({ u: U[m[2].toLowerCase().replace(/s$/, '')], n: n(m[1]) }));
+    take(/\s(?:every|each)\s+morning(?=\s)/i, () => { hint = 'at 8am'; return { u: 'd', n: 1 }; });
+    take(/\s(?:every|each)\s+(?:evening|night)(?=\s)/i, () => { hint = 'at 8pm'; return { u: 'd', n: 1 }; });
+    take(/\s(?:every\s+day|each\s+day|daily)(?=\s)/i, () => ({ u: 'd', n: 1 }));
+    take(/\s(?:every\s+other\s+week|biweekly|fortnightly)(?=\s)/i, () => ({ u: 'w', n: 2 }));
+    take(/\s(?:every\s+week|each\s+week|weekly)(?=\s)/i, () => ({ u: 'w', n: 1 }));
+    take(/\s(?:every\s+month|each\s+month|monthly)(?=\s)/i, () => ({ u: 'm', n: 1 }));
+    take(/\s(?:every\s+year|each\s+year|yearly|annually)(?=\s)/i, () => ({ u: 'y', n: 1 }));
+  }
+  return { rep: r, s: s.replace(/\s+/g, ' ').trim(), hint };
+}
+const lastDom = (y, m) => new Date(y, m + 1, 0).getDate();
+const onDom = (y, m, dom) => { const first = new Date(y, m, 1); return new Date(first.getFullYear(), first.getMonth(), dom === -1 ? lastDom(first.getFullYear(), first.getMonth()) : Math.min(dom, lastDom(first.getFullYear(), first.getMonth()))); };
+// First day for a new repeating task that was given no date.
+function firstOcc(rep) {
+  const today = sod(new Date());
+  if (rep.wd != null) return today.getDay() === rep.wd ? today : nextDow(rep.wd);
+  if (rep.u === 'm' && rep.dom) { const d = onDom(today.getFullYear(), today.getMonth(), rep.dom); return d >= today ? d : onDom(today.getFullYear(), today.getMonth() + 1, rep.dom); }
+  return today;
+}
+// The next time after `it`, after today (a task done late doesn't make a pile of missed copies).
+function nextOcc(it) {
+  const r = it.rep, base = new Date(it.due ?? +sod(new Date()));
+  const step = (d) => {
+    if (r.u === 'd') return addDays(d, r.n || 1);
+    if (r.u === 'w') return addDays(d, 7 * (r.n || 1));
+    if (r.u === 'y') { const x = new Date(d); x.setFullYear(x.getFullYear() + (r.n || 1)); return x; }
+    const x = onDom(d.getFullYear(), d.getMonth() + (r.n || 1), r.dom || base.getDate()); x.setHours(d.getHours(), d.getMinutes(), 0, 0); return x;
+  };
+  let d = step(base);
+  const tomorrow = +addDays(sod(new Date()), 1);
+  for (let k = 0; k < 500 && +d < tomorrow; k++) d = step(d); // the next one is after today
+  return +d;
+}
+function repLabel(r) {
+  if (!r) return '';
+  const n = r.n || 1;
+  if (r.u === 'w' && r.wd != null && n === 1) return t('rWd', new Intl.DateTimeFormat(loc(), { weekday: 'long' }).format(nextDow(r.wd)).replace(/^יום\s+/, ''));
+  if (r.u === 'm' && n === 1 && r.dom === 1) return t('rM1');
+  if (r.u === 'm' && n === 1 && r.dom === -1) return t('rMEnd');
+  if (r.u === 'm' && n === 1 && r.dom > 1) return t('rDom', r.dom);
+  if (n > 1) return r.u === 'w' && n === 2 ? t('rW2') : t('rN', n, r.u);
+  return t({ d: 'rD', w: 'rW', m: 'rM', y: 'rY' }[r.u]);
+}
+// Done with a repeating task → the next one appears. Returns the new item (or null).
+function spawnNext(it) {
+  if (!it.rep || it.type !== 'task' || (it.repNext && byId(it.repNext))) return null;
+  const n = addItem({ type: 'task', text: it.text, cat: it.cat || null, rep: it.rep, hasTime: !!it.hasTime, due: nextOcc(it), ...(it.codex ? { codex: it.codex } : {}) });
+  it.repNext = n.id;
+  if (n.codex && n.codex.auto) codexQueue(n, true);
+  return n;
+}
 function classify(raw) {
   const he = HEB.test(raw);
   let s = raw.trim(), type = 'task', remind = false;
@@ -597,11 +705,21 @@ function classify(raw) {
     return { type, items: parts.length ? parts : [s] };
   }
   if (type === 'note') return { type, text: s.replace(/^(\p{Ll})/u, (c) => c.toUpperCase()) };
-  const w = parseWhen(s, he);
+  const rp = parseRepeat(s, he);
+  if (rp.rep) s = rp.s;
+  const w = parseWhen(rp.rep && rp.hint && !/\d/.test(s) ? `${s} ${rp.hint}` : s, he);
   let { due, hasTime } = w;
+  if (rp.rep) {
+    // A repeat with a day rule ("every Sunday", "every 1st") decides the day; a time said with it is kept.
+    if (rp.rep.wd != null || rp.rep.dom) {
+      const d = firstOcc(rp.rep);
+      if (hasTime) { const o = new Date(due); d.setHours(o.getHours(), o.getMinutes(), 0, 0); due = +d < Date.now() ? nextOcc({ rep: rp.rep, due: +d }) : +d; }
+      else due = +d;
+    } else if (due == null) due = +firstOcc(rp.rep);
+  }
   if (remind && due != null && !hasTime) { const d = new Date(due); d.setHours(9, 0, 0, 0); due = +d; hasTime = true; if (due < Date.now()) due = Date.now() + 36e5; }
   const text = w.text || s;
-  return { type, text, due, hasTime, remind, cat: guessCat(text) };
+  return { type, text, due, hasTime, remind, rep: rp.rep || undefined, cat: guessCat(text) };
 }
 
 function command(raw) {
@@ -668,7 +786,10 @@ function handle(raw, voice) {
   const noDate = NOLIST_RE.test(raw);
   if (noDate) raw = raw.replace(NOLIST_RE, ' ').replace(/\s+/g, ' ').trim();
   if (!raw) return;
-  const p = classify(raw);
+  if (aiOn()) { toast(t('thinking'), [], 2500); aiParse(raw).catch(() => null).then((p) => applyParsed(p || classify(raw), voice, noDate)); return; }
+  applyParsed(classify(raw), voice, noDate);
+}
+function applyParsed(p, voice, noDate) {
   if (p.type === 'shop') {
     const made = p.items.map((x) => addItem({ type: 'shop', text: x }));
     commit(); flash(made.map((i) => i.id));
@@ -683,14 +804,14 @@ function handle(raw, voice) {
     if (voice) say(t('sayNote'));
     return;
   }
-  const it = addItem({ type: 'task', text: p.text, due: p.due, hasTime: p.hasTime, cat: p.cat });
-  const willAsk = !noDate && voice && it.due == null && S.settings.askWhen && S.settings.speak && canListen() && canSpeak();
+  const it = addItem({ type: 'task', text: p.text, due: p.due, hasTime: p.hasTime, cat: p.cat, ...(p.rep ? { rep: p.rep } : {}) });
+  const willAsk = !noDate && !it.rep && voice && it.due == null && S.settings.askWhen && S.settings.speak && canListen() && canSpeak();
   if (!willAsk && !noDate) applyDefault(it);
   commit(); flash([it.id]);
-  const label = (it.hasTime ? t('savedRem') : t('savedTask')) + (it.due != null ? ` · ${fmtDue(it)}` : '');
+  const label = (it.hasTime ? t('savedRem') : t('savedTask')) + (it.due != null ? ` · ${fmtDue(it)}` : '') + (it.rep ? ` · ${repLabel(it.rep)}` : '');
   toast(label, [[t('edit'), () => openEdit(it.id)], [t('undo'), () => { removeIds([it.id]); commit(); }]]);
   if (willAsk) askWhen(it.id);
-  else if (voice) say(t('sayAdded', it.text + (it.due != null ? ', ' + fmtDue(it) : '')));
+  else if (voice) say(t('sayAdded', it.text + (it.rep ? ', ' + repLabel(it.rep) : '') + (it.due != null ? ', ' + fmtDue(it) : '')));
 }
 
 // The assistant asks "when?" out loud and listens for the answer.
@@ -756,8 +877,11 @@ function setDone(it, val) {
   const prev = { ...it };
   if (CAP && val) NNotif.cancel({ notifications: [...Array(8).keys()].map((k) => ({ id: nid(it.id, k) })) }).catch(() => {});
   it.done = val; it.doneAt = val ? Date.now() : null;
+  let nx = null;
+  if (val) nx = spawnNext(it);
+  else if (it.repNext) { const n = byId(it.repNext); if (n && !n.done) removeIds([n.id]); delete it.repNext; }
   commit(); afterTriage();
-  if (val) toast(`${t('markedDone')}: ${it.text}`, [[t('undo'), () => { Object.assign(it, prev); commit(); }]]);
+  if (val) toast(`${t('markedDone')}: ${it.text}` + (nx ? ` · ${t('nextRep', fmtDue(nx))}` : ''), [[t('undo'), () => { if (nx) removeIds([nx.id]); Object.assign(it, prev); if (!prev.repNext) delete it.repNext; commit(); }]], nx ? 6000 : undefined);
 }
 // Move a task `days` days from today, keeping its time of day, and count the postponement.
 function postpone(it, days, quiet) {
@@ -803,6 +927,10 @@ async function nativeInit() {
   } catch (e) { console.warn('share', e); }
   nativeSyncSeen(); nativeSyncSet();
   scheduleNative();
+  if (NSederSync) {
+    try { NSederSync.consumeLaunch().then((r) => { if (r && r.action === 'listen') setTimeout(() => listen(), 500); }).catch(() => {}); } catch (e) {}
+    try { NSederSync.addListener('launch', (r) => { if (r && r.action === 'listen') listen(); }); } catch (e) {}
+  }
 }
 // Hands every upcoming ring (reminder + nags, morning plan, evening review) to Android's alarm clock.
 let nTimer = null;
@@ -1049,6 +1177,9 @@ function row(it, tri, o = {}) {
   const bits = [];
   if (it.due != null && !it.done && !o.noDue) bits.push(`<span class="due ${late ? 'late' : ''}">${ic(it.hasTime ? 'clock' : 'cal', 14)}${esc(fmtDue(it))}</span>`);
   if (c) bits.push(`<span class="cat" style="--cc:${c.c}">${esc(c[S.settings.ui])}</span>`);
+  if (it.rep && !it.done) bits.push(`<span class="rep">${ic('repeat', 13)}${esc(repLabel(it.rep))}</span>`);
+  const cj = G && G.codex && G.codex[it.id];
+  if (cj && it.type === 'task') bits.push(`<span class="cx cx-${cj.state}"${cj.state === 'ready' && cj.link ? ` data-act="open-link" data-url="${esc(cj.link)}"` : ''}>${ic('bot', 13)}${t('cx_' + cj.state)}</span>`);
   if (it.postponed && !it.done) bits.push(`<span class="pp ${it.postponed >= 3 ? 'bad' : ''}">${t('pp', it.postponed)}</span>`);
   const hl = flashIds.includes(it.id) ? ' style="background:var(--accent-soft)"' : '';
   const triHtml = tri ? `<div class="tri">${tri.map((a) => a === 'today' ? `<button data-act="tri-today">${t('todayBtn')}</button>` : a === 'tomorrow' ? `<button data-act="tri-tomorrow">${t('tomorrowBtn')}</button>` : `<button data-act="tri-drop" aria-label="${t('del')}">${ic('x', 16)}</button>`).join('')}</div>` : '';
@@ -1226,8 +1357,20 @@ function applyChrome() {
   $('#btnSettings').innerHTML = ic('sliders', 20); $('#btnSettings').setAttribute('aria-label', t('settings'));
   $('#searchInput').placeholder = t('searchPh');
 }
+let wTimer = 0, wLast = '';
+function widgetPush() {
+  if (!CAP || !NSederSync) return;
+  clearTimeout(wTimer);
+  wTimer = setTimeout(() => {
+    const open = openTasks((i) => i.due != null && dayDiff(i.due) <= 0);
+    const data = { title: t('today'), date: new Intl.DateTimeFormat(loc(), { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()), lines: open.slice(0, 5).map((i) => ({ text: i.text, time: i.hasTime && dayDiff(i.due) === 0 ? hhmm(new Date(i.due)) : null, late: isLate(i) })), more: Math.max(0, open.length - 5), empty: t('widgetEmpty'), rtl: S.settings.ui === 'he' };
+    const sig = JSON.stringify(data); if (sig === wLast) return; wLast = sig;
+    try { NSederSync.widget(data).catch(() => {}); } catch (e) {}
+  }, 400);
+}
 function render() {
   applyChrome();
+  widgetPush();
   $('#hdrDate').textContent = new Intl.DateTimeFormat(loc(), { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
   $('#hdrTitle').textContent = query ? t('results') : tab === 'today' ? greeting() : t(tab);
   const lateN = S.items.filter(isLate).length, shopN = S.items.filter((i) => i.type === 'shop' && !i.done).length;
@@ -1264,7 +1407,8 @@ function openEdit(id) {
     <label>${t('fText')}<textarea id="eText" dir="auto">${esc(it.text)}</textarea></label>
     <div id="eWhen" ${it.type !== 'task' ? 'hidden' : ''} style="display:flex;flex-direction:column;gap:14px">
       <div class="row"><label>${t('fDate')}<input type="date" id="eDate" value="${dateV}"></label><label>${t('fTime')}<input type="time" id="eTime" value="${timeV}"></label></div>
-      <label>${t('fCat')}${catSel}</label>
+      <div class="row"><label>${t('fCat')}${catSel}</label><label>${t('fRep')}${repSel(it.rep)}</label></div>
+      ${aiHelpHtml(it)}
     </div>
     <div class="btns">
       <button class="btn primary" data-act="e-save">${ic('check', 18)}${t('save')}</button>
@@ -1273,6 +1417,91 @@ function openEdit(id) {
       <button class="btn danger" data-act="e-del" aria-label="${t('del')}">${ic('trash', 18)}</button>
     </div></div>`;
   sheet.showModal();
+}
+
+function repSel(r) {
+  const key = !r ? '' : r.u === 'm' && (r.n || 1) === 1 && r.dom === 1 ? 'm1' : r.u === 'm' && (r.n || 1) === 1 && r.dom === -1 ? 'mEnd' : r.u === 'w' && r.n === 2 && r.wd == null ? 'w2' : (r.n || 1) === 1 && r.wd == null && (r.u !== 'm' || r.dom > 0) ? r.u : 'keep';
+  const opts = [['', t('rNone')], ['d', t('rD')], ['w', t('rW')], ['w2', t('rW2')], ['m', t('rM')], ['m1', t('rM1')], ['mEnd', t('rMEnd')], ['y', t('rY')]];
+  if (key === 'keep') opts.push(['keep', repLabel(r)]);
+  return `<select id="eRep">${opts.map(([v, l]) => `<option value="${v}" ${v === key ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+}
+function aiHelpHtml(it) {
+  const cj = G && G.codex && G.codex[it.id];
+  const status = cj ? `<div class="cxstat cx-${cj.state}">${ic('bot', 16)}<span class="grow">${t('cx_' + cj.state)}${cj.summary ? `<small dir="auto">${esc(cj.summary)}</small>` : ''}${cj.error ? `<small>${esc(cj.error)}</small>` : ''}</span>${cj.link ? `<button type="button" class="linkbtn" data-act="open-link" data-url="${esc(cj.link)}">${t('cxOpen')}</button>` : ''}</div>` : '';
+  return `<div class="aibox"><div class="aihead">${ic('sparkle', 16)}${t('aiHelp')}</div>
+    <div class="btns"><button type="button" class="btn" data-act="e-gpt">ChatGPT</button>${G ? `<button type="button" class="btn" data-act="e-codex">${ic('bot', 18)}Codex</button>` : ''}</div>${status}
+    <div id="eCodex" hidden>
+      <label>${t('cxWhat')}<textarea id="eAsk" dir="auto">${esc((it.codex && it.codex.ask) || it.text)}</textarea></label>
+      <label class="chk"><input type="checkbox" id="eAuto" ${it.codex && it.codex.auto ? 'checked' : ''}>${t('cxAuto')}</label>
+      <div class="btns"><button type="button" class="btn primary" data-act="e-codex-send">${ic('bot', 18)}${t('cxSend')}</button>${cj && cj.state !== 'ready' && cj.state !== 'failed' ? `<button type="button" class="btn" data-act="e-codex-cancel">${t('cxCancel')}</button>` : ''}</div>
+    </div></div>`;
+}
+function openUrl(u) {
+  if (!/^https:\/\//.test(u)) return;
+  if (CAP) window.location.href = u; // Capacitor hands outside links to Android (the browser or the matching app)
+  else window.open(u, '_blank', 'noopener');
+}
+function gptPrompt(it) {
+  const ask = (it.codex && it.codex.ask) || it.text;
+  return [t('gptAsk', ask), it.due != null ? `${t('gptDue')}: ${fmtDue(it)}` : ''].filter(Boolean).join('\n');
+}
+async function askGpt(it) {
+  const text = gptPrompt(it);
+  if (CAP && NShare) { try { await NShare.share({ text, dialogTitle: 'ChatGPT' }); } catch (e) { /* cancelled */ } return; }
+  try { await navigator.clipboard.writeText(text); toast(t('gptCopied')); } catch (e) {}
+  window.open('https://chatgpt.com/?q=' + encodeURIComponent(text), '_blank', 'noopener');
+}
+async function codexQueue(it, quiet) {
+  if (!G) return;
+  try {
+    await gCall('codexAdd', { id: it.id, text: it.text, ask: (it.codex && it.codex.ask) || it.text, due: it.due != null ? ymd(it.due) : null, ref: it.g && it.g.k === 't' ? it.g : null });
+    if (G) { G.codex = G.codex || {}; G.codex[it.id] = { state: 'queued' }; gSave(); }
+    render();
+    if (!quiet) toast(t('cxSent'));
+  } catch (e) { if (!quiet) toast(t('cxFail')); }
+}
+
+/* ───────────── smart understanding (optional, Ron's own OpenAI key) ───────────── */
+const aiOn = () => !!(S.settings.aiKey && /^sk-/.test(S.settings.aiKey) && navigator.onLine !== false);
+async function aiParse(raw) {
+  const now = new Date();
+  const sys = `You turn one short note that a person said or typed into JSON for their personal organizer app. Now: ${dayKey(now)} ${hhmm(now)}, ${new Intl.DateTimeFormat('en-GB', { weekday: 'long' }).format(now)}, Israel time.
+Reply with JSON only: {"kind":"task"|"shop"|"note","text":string,"items":[string],"date":"YYYY-MM-DD"|null,"time":"HH:MM"|null,"area":"health"|"money"|"car"|"work"|"family"|"home"|"errands"|null,"repeat":null|{"unit":"day"|"week"|"month"|"year","every":number,"day_of_month":number|null,"weekday":0-6|null}}
+Rules: keep the person's language (Hebrew stays Hebrew). "text" is short and clear, without the date, time and repeat words and without "remind me". kind "shop" = things to buy: put each product in "items". kind "note" = information to keep, not something to do. Otherwise "task". Fill date and time only when said or clearly implied ("tomorrow", "on Sunday", "at 5" means 17:00 unless it says morning). day_of_month -1 means the last day of the month; weekday 0 is Sunday.`;
+  const model = S.settings.aiModel || 'gpt-5-mini';
+  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 10000);
+  try {
+    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST', signal: ctl.signal, headers: { Authorization: `Bearer ${S.settings.aiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model, messages: [{ role: 'system', content: sys }, { role: 'user', content: raw }], response_format: { type: 'json_object' }, ...(/^gpt-5/.test(model) ? { reasoning_effort: 'minimal' } : {}) }),
+    });
+    if (!res.ok) return null;
+    return fromAi(JSON.parse((await res.json()).choices[0].message.content));
+  } finally { clearTimeout(timer); }
+}
+function fromAi(j) {
+  if (!j || typeof j !== 'object') return null;
+  if (j.kind === 'shop') { const items = (Array.isArray(j.items) ? j.items : [j.text]).map((x) => String(x || '').trim()).filter(Boolean); return items.length ? { type: 'shop', items } : null; }
+  const text = String(j.text || '').trim(); if (!text) return null;
+  if (j.kind === 'note') return { type: 'note', text };
+  let rep;
+  const r = j.repeat;
+  if (r && /^(day|week|month|year)$/.test(r.unit)) {
+    rep = { u: r.unit[0], n: Math.max(1, Math.min(99, +r.every || 1)) };
+    if (rep.u === 'm' && Number.isInteger(r.day_of_month) && (r.day_of_month === -1 || (r.day_of_month >= 1 && r.day_of_month <= 31))) rep.dom = r.day_of_month;
+    if (rep.u === 'w' && Number.isInteger(r.weekday) && r.weekday >= 0 && r.weekday <= 6) rep.wd = r.weekday;
+  }
+  let due = null, hasTime = false;
+  const tm = /^(\d{1,2}):(\d{2})$/.exec(j.time || ''), dt = /^\d{4}-\d{2}-\d{2}$/.test(j.date || '') ? j.date : null;
+  if (dt) due = fromYmd(dt);
+  else if (rep && (rep.dom || rep.wd != null)) due = +firstOcc(rep); // the repeat's own day rule decides the day
+  if (tm) {
+    const d = new Date(due ?? Date.now()); d.setHours(+tm[1], +tm[2], 0, 0);
+    due = !dt && +d <= Date.now() ? (rep ? nextOcc({ rep, due: +d }) : +addDays(d, 1)) : +d; hasTime = true;
+  }
+  if (due == null && rep) due = +firstOcc(rep);
+  const cat = CATS.some((c) => c.id === j.area) ? j.area : guessCat(text);
+  return { type: 'task', text, due, hasTime, rep, cat };
 }
 function saveEdit() {
   const it = byId(editId); if (!it) return closeSheet();
@@ -1289,7 +1518,15 @@ function saveEdit() {
     else { it.due = null; it.hasTime = false; }
     if (before !== `${it.due}|${it.hasTime}`) resetRing(it);
     it.cat = $('#eCat').value || null;
-  } else { it.due = null; it.hasTime = false; }
+    const rv = $('#eRep').value;
+    if (!rv) delete it.rep;
+    else if (rv !== 'keep') {
+      if (it.due == null) { it.due = +sod(new Date()); it.hasTime = false; }
+      const dd = new Date(it.due);
+      it.rep = rv === 'm1' ? { u: 'm', n: 1, dom: 1 } : rv === 'mEnd' ? { u: 'm', n: 1, dom: -1 } : rv === 'w2' ? { u: 'w', n: 2 } : rv === 'm' ? { u: 'm', n: 1, dom: dd.getDate() } : { u: rv, n: 1 };
+      if (it.rep.dom === 1 || it.rep.dom === -1) { const d = onDom(dd.getFullYear(), dd.getMonth(), it.rep.dom); d.setHours(dd.getHours(), dd.getMinutes(), 0, 0); it.due = +d < +sod(new Date()) ? nextOcc({ rep: it.rep, due: +d }) : +d; }
+    }
+  } else { it.due = null; it.hasTime = false; delete it.rep; }
   closeSheet(); commit();
 }
 
@@ -1317,6 +1554,8 @@ function openSettings() {
       ${rowS(t('sUi'), '', sel('ui', [['he', 'עברית'], ['en', 'English']]))}
       ${rowS(t('sTheme'), '', sel('theme', [['auto', t('auto')], ['light', t('light')], ['dark', t('dark')]]))}
       ${googleRow(rowS)}
+      ${rowS(t('sAi'), t('sAiSub'), aiOn() ? `<span class="tag">${t('aiOn')}</span>` : '')}
+      <div class="btns"><input id="sAiKey" type="password" autocomplete="off" dir="ltr" placeholder="${esc(t('sAiPh'))}" value="${S.settings.aiKey ? '••••••••' : ''}"></div>
       ${rowS(t('sBackup'), t('sBackupSub', S.items.length), '')}
       <div class="btns"><button class="btn" data-act="export">${t('exp')}</button><button class="btn" data-act="import">${t('imp')}</button><button class="btn danger" data-act="wipe">${t('wipe')}</button></div>
     </div></div>`;
@@ -1425,7 +1664,7 @@ async function gPull() {
         if (!rem.date) { it.due = null; it.hasTime = false; }
         else if (!(it.due != null && !it.hasTime && ymd(it.due) === rem.date)) { it.due = fromYmd(rem.date); it.hasTime = false; }
       }
-      if (rem.done !== !!it.done) { it.done = rem.done; it.doneAt = rem.done ? Date.now() : null; }
+      if (rem.done !== !!it.done) { it.done = rem.done; it.doneAt = rem.done ? Date.now() : null; if (it.done && spawnNext(it)) changed = true; }
       const after = gSig(it);
       if (after !== before) { changed = true; if (it.due !== due0) resetRing(it); }
       G.mirror[id] = { ref: rem.ref, sig: after, text: it.text };
@@ -1450,6 +1689,7 @@ async function gPull() {
     S.items = S.items.filter((x) => x.id !== id); delete G.mirror[id]; changed = true;
   }
   G.agenda = (r.agenda || []).filter((a) => !a.seder);
+  if (Array.isArray(r.codex)) G.codex = Object.fromEntries(r.codex.map((j) => [j.id, j]));
   if (changed) { save(); schedule(); }
   render();
 }
@@ -1522,6 +1762,11 @@ document.addEventListener('click', (e) => {
     case 'e-close': closeSheet(); break;
     case 'e-type': editType = b.dataset.type; sheet.querySelectorAll('[data-act="e-type"]').forEach((x) => x.setAttribute('aria-pressed', x === b)); $('#eWhen').hidden = editType !== 'task'; break;
     case 'e-save': saveEdit(); break;
+    case 'e-gpt': { const x = byId(editId); if (x) askGpt(x); break; }
+    case 'e-codex': { const p = $('#eCodex'); if (p) p.hidden = !p.hidden; break; }
+    case 'e-codex-send': { const x = byId(editId); if (!x) break; x.codex = { ask: $('#eAsk').value.trim() || x.text, auto: $('#eAuto').checked }; save(); codexQueue(x); closeSheet(); break; }
+    case 'e-codex-cancel': { const x = byId(editId); if (!x || !G) break; delete x.codex; save(); gCall('codexCancel', { id: x.id }).catch(() => {}); if (G.codex) delete G.codex[x.id]; gSave(); closeSheet(); render(); break; }
+    case 'open-link': e.preventDefault(); e.stopPropagation(); openUrl(b.dataset.url); break;
     case 'e-cal': { const x = byId(editId); if (x) toICS(x); break; }
     case 'e-del': { const x = byId(editId); if (!x) break; const keep = S.items.slice(); removeIds([x.id]); closeSheet(); commit(); toast(t('deleted'), [[t('undo'), () => { S.items = keep; commit(); }]]); break; }
     case 'toggle-set': { const k = b.dataset.key; S.settings[k] = !S.settings[k]; save(); b.setAttribute('aria-checked', S.settings[k]); break; }
@@ -1535,6 +1780,7 @@ document.addEventListener('click', (e) => {
   }
 });
 document.addEventListener('change', (e) => {
+  if (e.target.id === 'sAiKey') { const v = e.target.value.trim(); if (v.includes('•')) return; if (v) S.settings.aiKey = v; else delete S.settings.aiKey; save(); openSettings(); return; }
   const k = e.target.dataset && e.target.dataset.set; if (!k || !e.target.value) return;
   S.settings[k] = e.target.value; save(); schedule(); render(); openSettings();
 });

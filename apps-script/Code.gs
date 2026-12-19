@@ -12,14 +12,16 @@
  *   shopping item           → Google Tasks, list "Shopping"
  *   note                    → a row in the log
  *   everything that happens → a row in the log spreadsheet "Seder log" (Drive)
- *   Gmail, once a day       → emails that need something from Ron become tasks in "Inbox" (read-only access;
- *                             only sender, subject and Gmail's short preview are read, never the full body)
+ *   Gmail, once a day       → emails that need something from Ron become tasks in "Inbox" (only sender, subject
+ *                             and Gmail's short preview are read, never the full body); old Promotions leave the
+ *                             inbox (archived, never deleted)
+ *   Codex jobs              → a queue the PC runner takes from; what Codex makes goes to Drive, "Seder Codex"
  *
  * Setup (once): run setup() from the editor and approve. It creates the lists and the log, and prints the
  * shared secret to the execution log. Then Deploy → Web app, execute as me, access: anyone.
  */
 
-const VERSION = 2;
+const VERSION = 3;
 const TZ = Session.getScriptTimeZone();
 const LIST_TITLES = { inbox: 'Inbox', shopping: 'Shopping' };
 const LOG_TITLE = 'Seder log';
@@ -102,6 +104,18 @@ const API = {
 
   /** Run the Gmail scan now. data: {dry?:true}. Returns counts only, never email text. */
   gmail: (d) => gmailScan(!!d.dry),
+
+  /** Queue a task for Codex (one job per Seder item; queuing again starts over). data: {id, text, ask?, due?, ref?} */
+  codexAdd: (d) => { codexPut(codexNew(d)); return {}; },
+
+  /** Take a job off the queue. data: {id} */
+  codexCancel: (d) => { props().deleteProperty(CODEX_PREFIX + d.id); return {}; },
+
+  /** For the PC runner: the next job that is due within a day, marked as being worked on. Returns {job|null}. */
+  codexTake: () => ({ job: codexTake() }),
+
+  /** For the PC runner: the result. data: {id, summary?, error?, files?:[{name, mime, b64}]}. Returns {link}. */
+  codexDone: (d) => ({ link: codexDone(d) }),
 
   /** Append a row to the log. data: {source, kind, text, status?} */
   log: (d) => {
@@ -267,6 +281,7 @@ function pull() {
     tasks: tasks,
     events: events,
     agenda: agenda,
+    codex: codexAll().map((j) => ({ id: j.id, state: j.state, link: j.link || null, summary: j.summary || null, error: j.error || null })),
   };
 }
 
@@ -342,7 +357,7 @@ function log(source, kind, text, detail) {
  * One task per email thread, ever: threads that made a task are remembered for 45 days.
  */
 
-const GMAIL = { firstDays: 7, starDays: 14, keepDays: 45, max: 100, hour: 7 };
+const GMAIL = { firstDays: 7, starDays: 14, keepDays: 45, keepMax: 300, max: 100, hour: 7, cleanDays: 3 };
 
 const HE = (w, pre) => '(?<![\\u0590-\\u05FF])[' + (pre || 'הלבו') + ']?' + w + '(?![\\u0590-\\u05FF])';
 const GMAIL_KW = [
@@ -357,6 +372,15 @@ const GMAIL_ROBOT = /no-?reply|do-?not-?reply|notifications?@|notify@|alerts?@|m
 /** Trigger target. */
 function gmailDaily() {
   gmailScan(false);
+  gmailClean();
+}
+
+/** Old Promotions leave the inbox: archived (still in All Mail and searchable), never deleted. Returns the count. */
+function gmailClean() {
+  const ids = ((Gmail.Users.Messages.list('me', { q: 'in:inbox category:promotions older_than:' + GMAIL.cleanDays + 'd', maxResults: 500 }) || {}).messages || []).map((m) => m.id);
+  if (ids.length) Gmail.Users.Messages.batchModify({ ids: ids, removeLabelIds: ['INBOX'] }, 'me');
+  log('gmail', 'cleanup', ids.length + ' promotions archived', '');
+  return ids.length;
 }
 
 /** dry: decide, but add nothing and remember nothing. Returns counts only. */
@@ -393,6 +417,7 @@ function gmailScan(dry) {
   if (!dry) {
     const cut = Math.floor(now / 864e5) - GMAIL.keepDays;
     Object.keys(seen).forEach((k) => { if (seen[k] < cut) delete seen[k]; });
+    Object.keys(seen).sort((a, b) => seen[b] - seen[a]).slice(GMAIL.keepMax).forEach((k) => { delete seen[k]; }); // a property holds 9 KB
     props().setProperty('GMAIL_SEEN', JSON.stringify(seen));
     props().setProperty('GMAIL_LAST', String(now));
     log('gmail', 'scan', out.checked + ' checked, ' + out.added + ' tasks', 'starred ' + out.starred + ', personal ' + out.personal + ', notices ' + out.notice);
@@ -465,6 +490,93 @@ function decodeEntities(s) {
 function installGmailTrigger() {
   const has = ScriptApp.getProjectTriggers().some((t) => t.getHandlerFunction() === 'gmailDaily');
   if (!has) ScriptApp.newTrigger('gmailDaily').timeBased().atHour(GMAIL.hour).everyDays(1).inTimezone(TZ).create();
+}
+
+// ---------------------------------------------------------------- Codex jobs
+
+/*
+ * Seder can hand a task to Codex, which runs on Ron's PC with his own ChatGPT account (seder-codex runner).
+ * Each job lives in its own script property (a property holds at most 9 KB). States: queued → working → ready | failed.
+ * What Codex makes is saved in Drive under "Seder Codex/<date> <task>", created by this script (drive.file scope:
+ * it can only see files it made itself).
+ */
+
+const CODEX_PREFIX = 'CJ_';
+const CODEX = { leadDays: 1, staleMin: 60, keepDays: 14 };
+
+function codexNew(d) {
+  if (!d || !d.id || !d.text) throw new Error('missing job');
+  return {
+    id: String(d.id).slice(0, 40), text: String(d.text).slice(0, 300), ask: String(d.ask || '').slice(0, 3000),
+    due: d.due ? String(d.due).slice(0, 10) : null, ref: d.ref && d.ref.k === 't' ? { k: 't', l: d.ref.l, id: d.ref.id } : null,
+    state: 'queued', at: Date.now(),
+  };
+}
+
+function codexPut(j) {
+  props().setProperty(CODEX_PREFIX + j.id, JSON.stringify(j));
+}
+
+function codexAll() {
+  const all = props().getProperties(), out = [], cut = Date.now() - CODEX.keepDays * 864e5;
+  Object.keys(all).forEach((k) => {
+    if (k.indexOf(CODEX_PREFIX) !== 0) return;
+    let j; try { j = JSON.parse(all[k]); } catch (err) { props().deleteProperty(k); return; }
+    if ((j.state === 'ready' || j.state === 'failed') && j.at < cut) { props().deleteProperty(k); return; }
+    out.push(j);
+  });
+  return out.sort((a, b) => a.at - b.at);
+}
+
+function codexTake() {
+  const now = Date.now();
+  const soon = Utilities.formatDate(new Date(now + CODEX.leadDays * 864e5), TZ, 'yyyy-MM-dd');
+  const j = codexAll().filter((x) => (x.state === 'queued' || (x.state === 'working' && now - x.at > CODEX.staleMin * 60000)) && (!x.due || x.due <= soon))[0];
+  if (!j) return null;
+  j.state = 'working'; j.at = now;
+  codexPut(j);
+  return j;
+}
+
+function codexDone(d) {
+  const raw = props().getProperty(CODEX_PREFIX + d.id);
+  if (!raw) throw new Error('no such job');
+  const j = JSON.parse(raw);
+  const files = (d.files || []).filter((f) => f && f.name && f.b64);
+  let link = null;
+  if (files.length) {
+    const day = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+    const folder = Drive.Files.create({ name: day + ' ' + j.text.replace(/[\\/:*?"<>|]/g, ' ').slice(0, 60), mimeType: 'application/vnd.google-apps.folder', parents: [codexRoot()] });
+    files.slice(0, 20).forEach((f) => {
+      const blob = Utilities.newBlob(Utilities.base64Decode(f.b64), f.mime || 'application/octet-stream', String(f.name).slice(0, 120));
+      Drive.Files.create({ name: blob.getName(), parents: [folder.id] }, blob);
+    });
+    link = 'https://drive.google.com/drive/folders/' + folder.id;
+  }
+  j.state = d.error ? 'failed' : 'ready';
+  j.error = d.error ? String(d.error).slice(0, 300) : null;
+  j.summary = d.summary ? String(d.summary).slice(0, 600) : null;
+  j.link = link;
+  j.at = Date.now();
+  codexPut(j);
+  if (j.ref && !d.error) {
+    try {
+      const t = Tasks.Tasks.get(j.ref.l, j.ref.id);
+      Tasks.Tasks.patch({ notes: [t.notes || '', '🤖 Codex: ' + (link || j.summary || 'ready')].filter(Boolean).join('\n') }, j.ref.l, j.ref.id);
+    } catch (err) { /* task gone: the job still shows in Seder */ }
+  }
+  log('codex', j.state, j.text, link || j.error || '');
+  return link;
+}
+
+function codexRoot() {
+  const id = props().getProperty('CODEX_FOLDER');
+  if (id) {
+    try { if (!Drive.Files.get(id, { fields: 'id,trashed' }).trashed) return id; } catch (err) { /* deleted: make a new one */ }
+  }
+  const f = Drive.Files.create({ name: 'Seder Codex', mimeType: 'application/vnd.google-apps.folder' });
+  props().setProperty('CODEX_FOLDER', f.id);
+  return f.id;
 }
 
 // ---------------------------------------------------------------- setup
