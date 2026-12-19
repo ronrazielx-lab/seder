@@ -12,12 +12,14 @@
  *   shopping item           → Google Tasks, list "Shopping"
  *   note                    → a row in the log
  *   everything that happens → a row in the log spreadsheet "Seder log" (Drive)
+ *   Gmail, once a day       → emails that need something from Ron become tasks in "Inbox" (read-only access;
+ *                             only sender, subject and Gmail's short preview are read, never the full body)
  *
  * Setup (once): run setup() from the editor and approve. It creates the lists and the log, and prints the
  * shared secret to the execution log. Then Deploy → Web app, execute as me, access: anyone.
  */
 
-const VERSION = 1;
+const VERSION = 2;
 const TZ = Session.getScriptTimeZone();
 const LIST_TITLES = { inbox: 'Inbox', shopping: 'Shopping' };
 const LOG_TITLE = 'Seder log';
@@ -98,6 +100,9 @@ const API = {
   /** Everything Seder mirrors, plus today's and tomorrow's calendar for display. */
   sync: () => pull(),
 
+  /** Run the Gmail scan now. data: {dry?:true}. Returns counts only, never email text. */
+  gmail: (d) => gmailScan(!!d.dry),
+
   /** Append a row to the log. data: {source, kind, text, status?} */
   log: (d) => {
     log(String(d.source || 'other'), String(d.kind || 'note'), String(d.text || ''), String(d.status || ''));
@@ -162,7 +167,8 @@ function putTask(item, list, ref) {
     }
   }
   // The area goes into the notes once, as #tag; later edits leave the notes alone (Ron may write there).
-  if (item.cat) body.notes = '#' + item.cat;
+  const notes = [item.cat ? '#' + item.cat : '', item.note || ''].filter(Boolean).join('\n');
+  if (notes) body.notes = notes;
   const t = Tasks.Tasks.insert(body, list);
   log('seder', item.type === 'shop' ? 'shopping' : 'task', item.text, item.date || '');
   return { k: 't', l: list, id: t.id };
@@ -324,6 +330,143 @@ function log(source, kind, text, detail) {
   logSheet().appendRow([Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), source, kind, text, detail || '']);
 }
 
+// ---------------------------------------------------------------- Gmail scan
+
+/*
+ * Once a day (and on request) Seder looks at recent mail and turns what needs Ron into Inbox tasks:
+ *   - anything he starred (last 14 days)
+ *   - a personal email in Primary from a real person, that he hasn't answered
+ *   - a bill, appointment, deadline or pickup notice, even from an automated sender (Primary or Updates)
+ * Promotions, Social and Forums are skipped, and so are receipts, threads he answered last, and mail he sent.
+ * It reads only headers and Gmail's short preview (format "metadata"), with the read-only Gmail scope.
+ * One task per email thread, ever: threads that made a task are remembered for 45 days.
+ */
+
+const GMAIL = { firstDays: 7, starDays: 14, keepDays: 45, max: 100, hour: 7 };
+
+const HE = (w, pre) => '(?<![\\u0590-\\u05FF])[' + (pre || 'הלבו') + ']?' + w + '(?![\\u0590-\\u05FF])';
+const GMAIL_KW = [
+  { cat: 'money', re: new RegExp('חשבון לתשלום|חשבונית|תשלום|' + HE('חוב') + '|יתרה|הוראת קבע|invoice|\\bbill\\b|payment (?:due|failed|declined)|amount due|overdue|past due|balance due', 'i') },
+  { cat: null, re: new RegExp(HE('תור', 'הלו') + '|פגישה|זימון|appointment|reservation|your booking', 'i') },
+  { cat: null, re: /מועד אחרון|פג תוקף|יפוג|חידוש|לחדש|נדרשת פעולה|expir(?:es|ing|ed)|renewal|renew\b|deadline|action required/i },
+  { cat: 'errands', re: /ממתינה? לאיסוף|לאיסוף|ready for pick ?up|awaiting (?:pick ?up|collection)/i },
+];
+const GMAIL_PAID = new RegExp(HE('קבלה') + '|' + /תודה על (?:התשלום|הרכישה|הזמנתך)|התשלום (?:התקבל|בוצע)|שולם|receipt|payment (?:received|successful|confirmed)|thank you for your (?:order|payment|purchase)|order confirm/.source, 'i');
+const GMAIL_ROBOT = /no-?reply|do-?not-?reply|notifications?@|notify@|alerts?@|mailer-daemon|bounce|newsletter|news@|info@|support@|updates?@|marketing@|hello@/i;
+
+/** Trigger target. */
+function gmailDaily() {
+  gmailScan(false);
+}
+
+/** dry: decide, but add nothing and remember nothing. Returns counts only. */
+function gmailScan(dry) {
+  const now = Date.now();
+  const last = Number(props().getProperty('GMAIL_LAST')) || 0;
+  const since = Math.floor((last ? last - 3600e3 : now - GMAIL.firstDays * 864e5) / 1000);
+  const seen = JSON.parse(props().getProperty('GMAIL_SEEN') || '{}');
+  const me = String(Gmail.Users.getProfile('me').emailAddress || '').toLowerCase();
+
+  const ids = {};
+  const queries = [
+    'in:inbox -in:chats -category:promotions -category:social -category:forums after:' + since,
+    'is:starred newer_than:' + GMAIL.starDays + 'd',
+  ];
+  queries.forEach((q) => {
+    ((Gmail.Users.Threads.list('me', { q: q, maxResults: GMAIL.max }) || {}).threads || []).forEach((t) => { ids[t.id] = true; });
+  });
+
+  const out = { checked: 0, added: 0, starred: 0, personal: 0, notice: 0, skippedSeen: 0, dry: dry };
+  Object.keys(ids).forEach((id) => {
+    if (seen[id]) { out.skippedSeen++; return; }
+    out.checked++;
+    const th = Gmail.Users.Threads.get('me', id, { format: 'metadata', metadataHeaders: ['From', 'Subject', 'List-Unsubscribe', 'Precedence', 'Auto-Submitted'] });
+    const c = gmailCandidate(gmailFacts(th, me));
+    if (!c) return;
+    out[c.why]++;
+    if (dry) return;
+    putTask({ type: 'task', text: c.text, cat: c.cat, note: 'https://mail.google.com/mail/u/' + me + '/#all/' + id }, listId('inbox'), null);
+    seen[id] = Math.floor(now / 864e5);
+    out.added++;
+  });
+
+  if (!dry) {
+    const cut = Math.floor(now / 864e5) - GMAIL.keepDays;
+    Object.keys(seen).forEach((k) => { if (seen[k] < cut) delete seen[k]; });
+    props().setProperty('GMAIL_SEEN', JSON.stringify(seen));
+    props().setProperty('GMAIL_LAST', String(now));
+    log('gmail', 'scan', out.checked + ' checked, ' + out.added + ' tasks', 'starred ' + out.starred + ', personal ' + out.personal + ', notices ' + out.notice);
+  }
+  return out;
+}
+
+/** The few facts the rules need, from a thread fetched with format "metadata". */
+function gmailFacts(th, me) {
+  const msgs = th.messages || [];
+  const head = (m, name) => {
+    const h = ((m.payload && m.payload.headers) || []).filter((x) => x.name.toLowerCase() === name.toLowerCase())[0];
+    return h ? String(h.value || '') : '';
+  };
+  const mine = (m) => (m.labelIds || []).indexOf('SENT') >= 0 || addrOf(head(m, 'From')) === me;
+  const lastMsg = msgs[msgs.length - 1] || {};
+  const theirs = msgs.filter((m) => !mine(m));
+  const m = theirs[theirs.length - 1] || lastMsg;
+  const labels = {};
+  msgs.forEach((x) => (x.labelIds || []).forEach((l) => { labels[l] = true; }));
+  const from = head(m, 'From');
+  return {
+    fromName: nameOf(from),
+    fromAddr: addrOf(from),
+    subject: head(m, 'Subject'),
+    snippet: decodeEntities(m.snippet || ''),
+    starred: !!labels.STARRED,
+    answered: mine(lastMsg),
+    onlyMine: theirs.length === 0,
+    bulk: !!head(m, 'List-Unsubscribe') || /bulk|list/i.test(head(m, 'Precedence')) || /auto-/i.test(head(m, 'Auto-Submitted')),
+    category: ['CATEGORY_PROMOTIONS', 'CATEGORY_SOCIAL', 'CATEGORY_FORUMS', 'CATEGORY_UPDATES'].filter((l) => labels[l]).map((l) => l.slice(9).toLowerCase())[0] || 'primary',
+  };
+}
+
+/** Pure rules: facts → {text, cat, why} or null. */
+function gmailCandidate(f) {
+  if (f.onlyMine) return null;
+  const subject = (f.subject || '').replace(/^\s*((re|fwd?|הע|השב)\s*:\s*)+/i, '').trim() || '(ללא נושא)';
+  const short = subject.length > 80 ? subject.slice(0, 79) + '…' : subject;
+  const text = '📧 ' + (f.fromName || f.fromAddr || '?') + ': ' + short;
+  // A notice must say what it is in its subject; the preview only helps pick the area.
+  const kw = GMAIL_KW.filter((k) => k.re.test(subject))[0];
+  const hay = subject + ' ' + (f.snippet || '');
+  const area = kw || GMAIL_KW.filter((k) => k.re.test(hay))[0];
+  const cat = area ? area.cat : null;
+  if (f.starred) return { text: text, cat: cat, why: 'starred' };
+  if (f.answered) return null;
+  if (f.category === 'promotions' || f.category === 'social' || f.category === 'forums') return null;
+  const robot = f.bulk || GMAIL_ROBOT.test(f.fromAddr || '');
+  if (f.category === 'primary' && !robot) return { text: text, cat: cat, why: 'personal' };
+  if (kw && !GMAIL_PAID.test(hay)) return { text: text, cat: cat, why: 'notice' };
+  return null;
+}
+
+function addrOf(from) {
+  const m = /<([^>]+)>/.exec(from || '');
+  return (m ? m[1] : String(from || '')).trim().toLowerCase();
+}
+
+function nameOf(from) {
+  const m = /^\s*"?([^"<]*?)"?\s*</.exec(from || '');
+  const name = m ? m[1].trim() : '';
+  return name || addrOf(from).split('@')[0];
+}
+
+function decodeEntities(s) {
+  return s.replace(/&#(\d+);/g, (x, n) => String.fromCharCode(Number(n))).replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+}
+
+function installGmailTrigger() {
+  const has = ScriptApp.getProjectTriggers().some((t) => t.getHandlerFunction() === 'gmailDaily');
+  if (!has) ScriptApp.newTrigger('gmailDaily').timeBased().atHour(GMAIL.hour).everyDays(1).inTimezone(TZ).create();
+}
+
 // ---------------------------------------------------------------- setup
 
 /** Run once from the editor. Creates the lists and the log, and makes the shared secret. */
@@ -334,6 +477,8 @@ function setup() {
   defaultListId();
   logSheet();
   CalendarApp.getDefaultCalendar();
+  installGmailTrigger();
+  Logger.log('Gmail check: ' + JSON.stringify(gmailScan(true)));
   Logger.log('Seder is set up. Log: ' + SpreadsheetApp.openById(props().getProperty('LOG_ID')).getUrl());
 }
 
