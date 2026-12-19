@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#F5F3EE" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#12161C" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#4A154B" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#350D36" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -18,29 +18,32 @@
 <title>סדר</title>
 <style>
 :root{
-  --bg:#F5F3EE; --card:#FFFFFF; --card2:#FAF8F4; --ink:#1E2430; --muted:#6B7280; --line:#E6E2D9;
-  --accent:#2E7D6B; --accent-ink:#FFFFFF; --accent-soft:#DCEFE8;
-  --late:#C8473F; --late-soft:#FBE4E1;
-  --c-task:#2E7D6B; --c-note:#C9921B; --c-shop:#D9653F;
-  --shadow:0 6px 20px rgba(30,36,48,.08); --shadow-sm:0 1px 4px rgba(30,36,48,.06);
-  --r:18px; --r-sm:12px;
+  --bg:#F6F7FB; --card:#FFFFFF; --card2:#F5F6F8; --ink:#323338; --muted:#676879; --line:#E6E9EF;
+  --accent:#0073EA; --accent-ink:#FFFFFF; --accent-soft:#E5F0FF;
+  --late:#E2445C; --late-soft:#FCE4E8; --ok:#00C875; --warn:#FDAB3D; --purple:#A25DDC; --sky:#579BFC;
+  --c-task:#0073EA; --c-note:#FDAB3D; --c-shop:#FF642E;
+  --hdr:#4A154B; --hdr2:#6B2A6C; --hdr-ink:#FFFFFF;
+  --shadow:0 6px 20px rgba(50,51,56,.10); --shadow-sm:0 1px 3px rgba(50,51,56,.08);
+  --r:12px; --r-sm:8px;
   --font:system-ui,-apple-system,"Segoe UI","Heebo","Arial Hebrew",Roboto,Arial,sans-serif;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     color-scheme:dark;
-    --bg:#12161C; --card:#1B2129; --card2:#20272F; --ink:#EEF1F4; --muted:#9AA4AF; --line:#2A323C;
-    --accent:#4DB39A; --accent-ink:#0B1714; --accent-soft:#18332C; --late:#F07B72; --late-soft:#3A1F1D;
-    --c-task:#4DB39A; --c-note:#E3B04B; --c-shop:#F0875F;
-    --shadow:0 6px 20px rgba(0,0,0,.35); --shadow-sm:0 1px 4px rgba(0,0,0,.3);
+    --bg:#181B34; --card:#30324E; --card2:#292F4C; --ink:#E6E8EF; --muted:#A3A6B8; --line:#454866;
+    --accent:#579BFC; --accent-ink:#0B1530; --accent-soft:#233A66; --late:#F65F7C; --late-soft:#4A2433;
+    --ok:#00C875; --warn:#FDBC64; --purple:#B57DE8; --sky:#7AB2FF;
+    --c-task:#579BFC; --c-note:#FDBC64; --c-shop:#FF7A4D; --hdr:#350D36; --hdr2:#4A154B; --hdr-ink:#FFFFFF;
+    --shadow:0 6px 20px rgba(0,0,0,.4); --shadow-sm:0 1px 3px rgba(0,0,0,.35);
   }
 }
 :root[data-theme="dark"]{
   color-scheme:dark;
-  --bg:#12161C; --card:#1B2129; --card2:#20272F; --ink:#EEF1F4; --muted:#9AA4AF; --line:#2A323C;
-  --accent:#4DB39A; --accent-ink:#0B1714; --accent-soft:#18332C; --late:#F07B72; --late-soft:#3A1F1D;
-  --c-task:#4DB39A; --c-note:#E3B04B; --c-shop:#F0875F;
-  --shadow:0 6px 20px rgba(0,0,0,.35); --shadow-sm:0 1px 4px rgba(0,0,0,.3);
+  --bg:#181B34; --card:#30324E; --card2:#292F4C; --ink:#E6E8EF; --muted:#A3A6B8; --line:#454866;
+  --accent:#579BFC; --accent-ink:#0B1530; --accent-soft:#233A66; --late:#F65F7C; --late-soft:#4A2433;
+  --ok:#00C875; --warn:#FDBC64; --purple:#B57DE8; --sky:#7AB2FF;
+  --c-task:#579BFC; --c-note:#FDBC64; --c-shop:#FF7A4D; --hdr:#350D36; --hdr2:#4A154B; --hdr-ink:#FFFFFF;
+  --shadow:0 6px 20px rgba(0,0,0,.4); --shadow-sm:0 1px 3px rgba(0,0,0,.35);
 }
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -117,7 +120,7 @@ nav.tabs{display:grid;grid-template-columns:1fr 1fr 84px 1fr 1fr;align-items:end
 .tab[aria-current="page"]{color:var(--accent);font-weight:650}
 .tab .badge{position:absolute;top:0;inset-inline-start:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--late);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center}
 .tab .badge.soft{background:var(--muted)}
-.mic{justify-self:center;width:66px;height:66px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;box-shadow:0 8px 22px rgba(46,125,107,.38);margin-bottom:4px}
+.mic{justify-self:center;width:66px;height:66px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;box-shadow:0 8px 22px color-mix(in srgb,var(--accent) 40%,transparent);margin-bottom:4px}
 .mic:active{transform:scale(.95)}
 
 /* listening overlay */
@@ -184,6 +187,72 @@ dialog::backdrop{background:rgba(10,12,16,.45)}
 .panel ul.list{box-shadow:none;border:1px solid var(--line);margin-bottom:12px}
 .listen .q{font-size:15px;font-weight:700;color:var(--accent);min-height:1.2em}
 .toast{flex-wrap:wrap}
+
+/* ── look: Slack-style header band, Monday-style boards ── */
+header.top{flex-wrap:wrap;background:linear-gradient(135deg,var(--hdr),var(--hdr2));color:var(--hdr-ink);border-radius:0 0 22px 22px;padding-bottom:16px;margin-bottom:14px;row-gap:14px}
+header.top .date{color:color-mix(in srgb,var(--hdr-ink) 72%,transparent)}
+header.top .iconbtn{background:color-mix(in srgb,var(--hdr-ink) 14%,transparent);color:var(--hdr-ink);box-shadow:none}
+#hdrExtra{flex:1 0 100%}
+#hdrExtra:empty{display:none}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:color-mix(in srgb,var(--hdr-ink) 12%,transparent);border-radius:12px;padding:8px 12px;text-align:start;color:var(--hdr-ink)}
+.stat b{display:block;font-size:24px;line-height:1.15;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;opacity:.82;display:inline-flex;align-items:center;gap:5px}
+.stat span::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--sc)}
+.battery{display:flex;height:8px;border-radius:4px;overflow:hidden;background:color-mix(in srgb,var(--hdr-ink) 18%,transparent);margin-top:10px;gap:2px}
+.battery i{display:block;height:100%}
+.vtabs{display:flex;gap:4px;background:color-mix(in srgb,var(--hdr-ink) 12%,transparent);border-radius:12px;padding:4px}
+.vtabs button{flex:1;padding:8px 4px;border-radius:9px;color:color-mix(in srgb,var(--hdr-ink) 80%,transparent);font-weight:600;font-size:14px}
+.vtabs button[aria-pressed="true"]{background:var(--hdr-ink);color:var(--hdr);font-weight:750}
+section.grp>h2{font-size:15px;text-transform:none;letter-spacing:0;color:var(--gc,var(--muted));font-weight:750}
+section.grp>h2 .n{color:var(--muted);font-weight:600;font-size:13px}
+section.grp ul.list{border-inline-start:6px solid var(--gc,var(--line))}
+.late{--gc:var(--late)} .g-today{--gc:var(--accent)} .g-tomorrow{--gc:var(--purple)} .g-week{--gc:var(--ok)}
+.g-later{--gc:var(--sky)} .g-someday{--gc:var(--warn)} .g-done{--gc:var(--ok)} .g-any{--gc:var(--purple)} .g-plain{--gc:var(--line)}
+.check .box{border-color:var(--cb,var(--c-task))}
+.done .check .box{background:var(--ok);border-color:var(--ok);color:#fff}
+.cat{background:var(--cc);color:#fff;border-radius:4px;padding:1px 8px;font-weight:650;font-size:11.5px}
+.cat::before{display:none}
+.due{background:var(--card2);border-radius:4px;padding:1px 6px}
+.due.late{background:var(--late-soft)}
+.tab[aria-current="page"]::before{content:"";position:absolute;top:0;width:26px;height:3px;border-radius:3px;background:var(--accent)}
+.chips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.panel{border-radius:var(--r)}
+.panel.night{border-inline-start-color:var(--hdr2)}
+/* calendar views */
+.navbar{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+.navbtn{width:38px;height:38px;border-radius:10px;background:var(--card);box-shadow:var(--shadow-sm);display:grid;place-items:center;color:var(--ink);flex:none}
+[dir="rtl"] .navbtn .ic{transform:scaleX(-1)}
+.navlbl{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;text-align:center}
+.navlbl b{font-size:17px}
+.navlbl small{flex:1 0 100%;color:var(--muted);font-size:13px}
+.pill{font-size:12.5px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:3px 10px}
+.item .tm{width:50px;flex:none;align-self:stretch;display:grid;place-items:center;font-size:13px;font-weight:750;color:var(--accent);font-variant-numeric:tabular-nums;border-inline-end:1px solid var(--line)}
+.item .tm.late{color:var(--late)}
+.item.ev .txt{color:var(--muted)}
+.item.ev .check{color:var(--muted)}
+.wstrip{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:16px}
+.wd{background:var(--card);border-radius:10px;box-shadow:var(--shadow-sm);padding:7px 0 6px;display:flex;flex-direction:column;align-items:center;gap:1px}
+.wd small{font-size:11px;color:var(--muted)}
+.wd b{font-size:17px;font-variant-numeric:tabular-nums}
+.wd.today b{color:var(--accent)}
+.wd.sel{background:var(--accent);color:var(--accent-ink)}
+.wd.sel small,.wd.sel b{color:inherit}
+.dots{display:flex;gap:2px;height:6px;align-items:center}
+.dots i{width:5px;height:5px;border-radius:50%;background:var(--cc)}
+.freeday{display:flex;align-items:center;gap:10px;margin:0 4px 14px;color:var(--muted);font-size:14px}
+.freeday b{color:var(--ink);font-weight:650}
+.freeday::after{content:"";flex:1;border-top:1px dashed var(--line)}
+.mgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:18px}
+.mdow{text-align:center;font-size:11.5px;color:var(--muted);font-weight:650;padding-bottom:2px}
+.mc{background:var(--card);border-radius:8px;min-height:54px;padding:4px 3px;display:flex;flex-direction:column;align-items:stretch;gap:2px;box-shadow:var(--shadow-sm)}
+.mc>b{font-size:13px;font-weight:650;align-self:center;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+.mc.out{opacity:.38}
+.mc.today>b{background:var(--accent);color:var(--accent-ink)}
+.mc.sel{outline:2px solid var(--accent);outline-offset:-2px}
+.mc i{display:block;height:4px;border-radius:2px;background:var(--cc)}
+.mc em{font-style:normal;font-size:10px;color:var(--muted);text-align:center;line-height:1}
+.mc .ok{color:var(--ok);align-self:center}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -193,6 +262,7 @@ dialog::backdrop{background:rgba(10,12,16,.45)}
     <div class="ttl"><div class="date" id="hdrDate"></div><h1 id="hdrTitle"></h1></div>
     <button class="iconbtn" data-act="search" id="btnSearch"></button>
     <button class="iconbtn" data-act="settings" id="btnSettings"></button>
+    <div id="hdrExtra"></div>
   </header>
   <div class="searchbar" id="searchBar" hidden><input id="searchInput" type="search" autocomplete="off"></div>
   <main id="view" aria-live="polite"></main>
@@ -273,6 +343,8 @@ const STR = {
     gPastePh: 'הדביקו כאן את קישור החיבור', gConnecting: 'מתחבר…', gConnected: 'מחובר ל-Google. הפריטים עוברים ליומן ולמשימות.', gBad: 'הקישור לא תקין', gFail: 'החיבור נכשל. בדקו את הקישור ואת האינטרנט.',
     gOffQ: 'לנתק את Google? מה שכבר ב-Google יישאר שם, ומעכשיו הכל יישמר רק בטלפון.', gOff: 'נותק מ-Google', gWipeKeep: 'נמחק מהטלפון. מה שב-Google נשאר שם, והחיבור נותק.',
     gAgenda: 'ביומן', gNow: 'עכשיו', gMinAgo: (n) => `לפני ${n} דק׳`, gAt: (h) => `ב-${h}`,
+    vDay: 'יום', vWeek: 'שבוע', vMonth: 'חודש', prev: 'הקודם', next: 'הבא', schedule: 'לו״ז', anytime: 'במהלך היום', freeDay: 'פנוי',
+    dayClear: 'אין כלום ביום הזה.', openDay: 'לתצוגת היום', byTime: 'לפי זמן', byArea: 'לפי תחום', noArea: 'בלי תחום', stToday: 'להיום', stLate: 'באיחור', stDone: 'בוצעו',
     privacyG: 'מחובר ל-Google: משימות, קניות ותזכורות נשמרים גם ב-Google Tasks וביומן שלך, דרך סקריפט שרץ בחשבון שלך בלבד. שום שירות אחר לא רואה אותם.', sNotifySubNative: 'תזכורות ונדנודים מצלצלים גם כשהאפליקציה סגורה.'
   },
   en: {
@@ -311,6 +383,8 @@ const STR = {
     gPastePh: 'Paste the connect link here', gConnecting: 'Connecting…', gConnected: 'Connected to Google. Your items are moving to Calendar and Tasks.', gBad: 'That link is not valid', gFail: 'Could not connect. Check the link and the internet.',
     gOffQ: 'Disconnect Google? What is already in Google stays there; from now on everything stays on this phone only.', gOff: 'Disconnected from Google', gWipeKeep: 'Deleted from this phone. What is in Google stays there, and Google is disconnected.',
     gAgenda: 'In your calendar', gNow: 'just now', gMinAgo: (n) => `${n} min ago`, gAt: (h) => `at ${h}`,
+    vDay: 'Day', vWeek: 'Week', vMonth: 'Month', prev: 'Previous', next: 'Next', schedule: 'Schedule', anytime: 'Any time', freeDay: 'Free',
+    dayClear: 'Nothing on this day.', openDay: 'Open the day', byTime: 'By time', byArea: 'By area', noArea: 'No area', stToday: 'Today', stLate: 'Overdue', stDone: 'Done',
     privacyG: 'Connected to Google: tasks, shopping and reminders are also kept in your Google Tasks and Calendar, through a script that runs only in your own account. No other service sees them.', sNotifySubNative: 'Reminders and nags ring even when the app is closed.'
   }
 };
@@ -320,13 +394,13 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 
 /* ───────────── areas (auto-categories) ───────────── */
 const CATS = [
-  { id: 'health', he: 'בריאות', en: 'Health', c: '#D9534F', kw: 'רופא רופאה תור קופת_חולים מכבי כללית מאוחדת לאומית תרופה תרופות מרשם בדיקה בדיקות שיניים אימון כושר פיזיותרפיה doctor dentist appointment pharmacy prescription pills medicine checkup gym workout therapy' },
-  { id: 'money', he: 'כסף', en: 'Money', c: '#2E9E5B', kw: 'לשלם תשלום תשלומים חשבון חשבונית ארנונה חשמל בנק משכנתא ביטוח מס מיסים החזר העברה כסף אשראי הלוואה pay bill bills invoice bank mortgage insurance tax taxes refund transfer money rent loan credit' },
-  { id: 'car', he: 'רכב', en: 'Car', c: '#E08A2E', kw: 'רכב אוטו טסט מוסך דלק צמיג צמיגים רישיון חניה car garage mechanic fuel tires tyres parking oil_change' },
-  { id: 'work', he: 'עבודה', en: 'Work', c: '#3B7DD8', kw: 'עבודה פגישה ישיבה מייל אימייל לקוח לקוחות דוח מצגת בוס מנהל פרויקט דדליין הצעת_מחיר חוזה work meeting email client report deck slides presentation boss manager project deadline proposal contract' },
-  { id: 'family', he: 'משפחה', en: 'Family', c: '#D9649A', kw: 'ניל גן ילד ילדה ילדים אמא אבא סבתא סבא אחי אחותי אשתי בעלי יום_הולדת משפחה חיתולים neil kid kids daycare mom dad grandma grandpa wife husband birthday family diapers' },
-  { id: 'home', he: 'בית', en: 'Home', c: '#8B6FD6', kw: 'לנקות ניקיון כביסה כלים לתקן תיקון טכנאי אינסטלטור חשמלאי נורה זבל מזגן בית דירה גינה עציצים מדיח לסדר clean laundry dishes fix repair plumber electrician bulb trash garbage home house garden plants vacuum' },
-  { id: 'errands', he: 'סידורים', en: 'Errands', c: '#7A8796', kw: 'דואר חבילה להחזיר לאסוף להזמין משלוח לחדש דרכון תעודת_זהות post_office package parcel return pick_up renew passport' }
+  { id: 'health', he: 'בריאות', en: 'Health', c: '#E2445C', kw: 'רופא רופאה תור קופת_חולים מכבי כללית מאוחדת לאומית תרופה תרופות מרשם בדיקה בדיקות שיניים אימון כושר פיזיותרפיה doctor dentist appointment pharmacy prescription pills medicine checkup gym workout therapy' },
+  { id: 'money', he: 'כסף', en: 'Money', c: '#00C875', kw: 'לשלם תשלום תשלומים חשבון חשבונית ארנונה חשמל בנק משכנתא ביטוח מס מיסים החזר העברה כסף אשראי הלוואה pay bill bills invoice bank mortgage insurance tax taxes refund transfer money rent loan credit' },
+  { id: 'car', he: 'רכב', en: 'Car', c: '#FDAB3D', kw: 'רכב אוטו טסט מוסך דלק צמיג צמיגים רישיון חניה car garage mechanic fuel tires tyres parking oil_change' },
+  { id: 'work', he: 'עבודה', en: 'Work', c: '#579BFC', kw: 'עבודה פגישה ישיבה מייל אימייל לקוח לקוחות דוח מצגת בוס מנהל פרויקט דדליין הצעת_מחיר חוזה work meeting email client report deck slides presentation boss manager project deadline proposal contract' },
+  { id: 'family', he: 'משפחה', en: 'Family', c: '#FF5AC4', kw: 'ניל גן ילד ילדה ילדים אמא אבא סבתא סבא אחי אחותי אשתי בעלי יום_הולדת משפחה חיתולים neil kid kids daycare mom dad grandma grandpa wife husband birthday family diapers' },
+  { id: 'home', he: 'בית', en: 'Home', c: '#A25DDC', kw: 'לנקות ניקיון כביסה כלים לתקן תיקון טכנאי אינסטלטור חשמלאי נורה זבל מזגן בית דירה גינה עציצים מדיח לסדר clean laundry dishes fix repair plumber electrician bulb trash garbage home house garden plants vacuum' },
+  { id: 'errands', he: 'סידורים', en: 'Errands', c: '#9D99B9', kw: 'דואר חבילה להחזיר לאסוף להזמין משלוח לחדש דרכון תעודת_זהות post_office package parcel return pick_up renew passport' }
 ].map((c) => ({ ...c, kw: c.kw.split(' ').map((k) => k.replace(/_/g, ' ')) }));
 const catOf = (id) => CATS.find((c) => c.id === id);
 function guessCat(text) {
@@ -356,6 +430,7 @@ const P = {
   clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  chevL: '<path d="m15 18-6-6 6-6"/>', chevR: '<path d="m9 18 6-6-6-6"/>',
   lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
   cal: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4"/>',
   trash: '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
@@ -968,16 +1043,17 @@ function go(name) { tab = name; query = ''; $('#searchInput').value = ''; $('#se
 let flashTimer = null;
 function flash(ids) { flashIds = ids; clearTimeout(flashTimer); flashTimer = setTimeout(() => { flashIds = []; render(); }, 1600); render(); }
 
-function row(it, tri) {
+function row(it, tri, o = {}) {
   const late = isLate(it);
   const c = it.type === 'task' && it.cat && catOf(it.cat);
   const bits = [];
-  if (it.due != null && !it.done) bits.push(`<span class="due ${late ? 'late' : ''}">${ic(it.hasTime ? 'clock' : 'cal', 14)}${esc(fmtDue(it))}</span>`);
+  if (it.due != null && !it.done && !o.noDue) bits.push(`<span class="due ${late ? 'late' : ''}">${ic(it.hasTime ? 'clock' : 'cal', 14)}${esc(fmtDue(it))}</span>`);
   if (c) bits.push(`<span class="cat" style="--cc:${c.c}">${esc(c[S.settings.ui])}</span>`);
   if (it.postponed && !it.done) bits.push(`<span class="pp ${it.postponed >= 3 ? 'bad' : ''}">${t('pp', it.postponed)}</span>`);
   const hl = flashIds.includes(it.id) ? ' style="background:var(--accent-soft)"' : '';
   const triHtml = tri ? `<div class="tri">${tri.map((a) => a === 'today' ? `<button data-act="tri-today">${t('todayBtn')}</button>` : a === 'tomorrow' ? `<button data-act="tri-tomorrow">${t('tomorrowBtn')}</button>` : `<button data-act="tri-drop" aria-label="${t('del')}">${ic('x', 16)}</button>`).join('')}</div>` : '';
-  return `<li class="item t-${it.type} ${it.done ? 'done' : ''}" data-id="${it.id}"${hl}>
+  const cb = c ? `--cb:${c.c};` : '';
+  return `<li class="item t-${it.type} ${it.done ? 'done' : ''}" data-id="${it.id}"${hl ? hl.replace('style="', `style="${cb}`) : cb ? ` style="${cb}"` : ''}>${o.lead || ''}
     <button class="check" data-act="toggle" aria-label="${esc(it.text)}" aria-pressed="${it.done}"><span class="box">${ic('check', 16)}</span></button>
     <button class="body" data-act="edit"><span class="txt" dir="auto">${esc(it.text)}</span>${bits.length ? `<span class="meta">${bits.join('')}</span>` : ''}</button>${triHtml}</li>`;
 }
@@ -988,7 +1064,8 @@ function noteCard(it) {
     <button class="body" data-act="edit" dir="auto">${esc(it.text)}</button><span class="meta">${created}</span>
     <button class="pin" data-act="pin" aria-label="${it.pinned ? t('unpin') : t('pin')}" aria-pressed="${!!it.pinned}">${ic('pin', 16)}</button></li>`;
 }
-const group = (title, items, cls = '', extra = '', tri) => items.length ? `<section class="grp ${cls}"><h2>${esc(title)} <span class="n">${items.length}</span><span class="sp"></span>${extra}</h2><ul class="list">${items.map((i) => row(i, tri)).join('')}</ul></section>` : '';
+const sect = (title, n, cls, inner, extra = '', gc = '') => `<section class="grp ${cls}"${gc ? ` style="--gc:${gc}"` : ''}><h2>${esc(title)} <span class="n">${n}</span><span class="sp"></span>${extra}</h2><ul class="list">${inner}</ul></section>`;
+const group = (title, items, cls = '', extra = '', tri, gc) => items.length ? sect(title, items.length, cls, items.map((i) => row(i, tri)).join(''), extra, gc) : '';
 const examplesHtml = () => `<div class="examples"><div style="margin-bottom:2px">${t('tryThese')}</div>${t('examples').map((x) => `<button data-act="example">${esc(x)}</button>`).join('')}</div>`;
 
 function viewToday() {
@@ -999,7 +1076,7 @@ function viewToday() {
   const pinned = S.items.filter((i) => i.type === 'note' && i.pinned);
   const shopN = S.items.filter((i) => i.type === 'shop' && !i.done).length;
   const leftover = leftoverToday(), now = Date.now(), dk = dayKey();
-  let h = `<p class="summary">${esc(t('sumToday', today.length + late.length, late.length, doneTodayN()))}</p>`;
+  let h = `<p class="summary" hidden>${esc(t('sumToday', today.length + late.length, late.length, doneTodayN()))}</p>`;
   h += agendaHtml();
   if (inReview() && leftover.length) {
     if (!S.meta.reviewPending) { S.meta.reviewPending = true; save(); }
@@ -1010,15 +1087,15 @@ function viewToday() {
     if (now >= +atTime(S.settings.morning) && S.meta.briefed !== dk && leftover.length)
       h += `<div class="panel"><h3>${t('briefTitle')}</h3><p>${esc(t('briefLine', leftover.length, late.length, shopN))}</p>
         <div class="btns"><button class="btn" data-act="brief-read">${ic('volume', 18)}${t('read')}</button><button class="btn primary" data-act="brief-ok">${t('letsGo')}</button></div></div>`;
-    h += group(t('late'), late, 'late', '', ['today', 'tomorrow']) + group(t('today'), today);
+    h += group(t('late'), late, 'late', '', ['today', 'tomorrow']) + group(t('today'), today, 'g-today');
   }
-  h += group(t('upcoming'), soon);
+  h += group(t('upcoming'), soon, 'g-week');
   if (shopN) h += `<button class="card" data-act="go" data-tab="shop"><span class="dot" style="background:color-mix(in srgb,var(--c-shop) 16%,transparent);color:var(--c-shop)">${ic('cart')}</span><span class="grow">${esc(t('shopCard', shopN))}<small>${t('shopCardSub')}</small></span></button>`;
   if (pinned.length) h += `<section class="grp"><h2>${t('pinned')}</h2><ul class="notes">${pinned.map(noteCard).join('')}</ul></section>`;
   if (!late.length && !today.length && !soon.length) h += `<div class="empty"><div class="big">${t('emptyToday')}</div>${S.items.length < 4 ? examplesHtml() : ''}</div>`;
   return h;
 }
-function viewTasks() {
+function viewAll() {
   const all = openTasks();
   const present = CATS.filter((c) => all.some((i) => i.cat === c.id));
   if (catFilter && !present.some((c) => c.id === catFilter)) catFilter = '';
@@ -1027,14 +1104,94 @@ function viewTasks() {
   const done = S.items.filter((i) => i.type === 'task' && i.done && fc(i)).sort((a, b) => b.doneAt - a.doneAt);
   const g = (f) => open.filter((i) => !isLate(i) && i.due != null && f(dayDiff(i.due)));
   let h = present.length ? `<div class="chips" role="group"><button data-act="cat" data-cat="" aria-pressed="${!catFilter}">${t('all')} ${all.length}</button>${present.map((c) => `<button data-act="cat" data-cat="${c.id}" aria-pressed="${catFilter === c.id}" style="--cc:${c.c}"><span class="d"></span>${esc(c[S.settings.ui])} ${all.filter((i) => i.cat === c.id).length}</button>`).join('')}</div>` : '';
-  h += group(t('late'), open.filter(isLate), 'late', '', ['today', 'tomorrow']) + group(t('today'), g((d) => d === 0)) + group(t('tomorrow'), g((d) => d === 1)) +
-    group(t('week'), g((d) => d >= 2 && d <= 6)) + group(t('later'), g((d) => d >= 7)) + group(t('someday'), open.filter((i) => i.due == null));
+  h += `<div class="seg" style="margin-bottom:14px">${['time', 'area'].map((k) => `<button data-act="groupby" data-k="${k}" aria-pressed="${groupBy === k}">${t(k === 'time' ? 'byTime' : 'byArea')}</button>`).join('')}</div>`;
+  if (groupBy === 'area') h += CATS.map((c) => group(c[S.settings.ui], open.filter((i) => i.cat === c.id), '', '', null, c.c)).join('') + group(t('noArea'), open.filter((i) => !i.cat || !catOf(i.cat)), 'g-plain');
+  else h += group(t('late'), open.filter(isLate), 'late', '', ['today', 'tomorrow']) + group(t('today'), g((d) => d === 0), 'g-today') + group(t('tomorrow'), g((d) => d === 1), 'g-tomorrow') +
+    group(t('week'), g((d) => d >= 2 && d <= 6), 'g-week') + group(t('later'), g((d) => d >= 7), 'g-later') + group(t('someday'), open.filter((i) => i.due == null), 'g-someday');
   if (!open.length) h += `<div class="empty"><div class="big">${t('emptyTasks')}</div>${S.items.length < 4 ? examplesHtml() : ''}</div>`;
   if (done.length) {
-    h += showDone ? group(t('done'), done.slice(0, 50), '', `<button data-act="clear-done">${t('clear')}</button>`) : '';
+    h += showDone ? group(t('done'), done.slice(0, 50), 'g-done', `<button data-act="clear-done">${t('clear')}</button>`) : '';
     h += `<button class="ghost" data-act="toggle-done">${showDone ? t('hideDone') : t('showDone', done.length)}</button>`;
   }
   return h;
+}
+
+/* ───────────── day / week / month ───────────── */
+let tview = S.meta.tview || 'day', cur = +sod(new Date()), groupBy = S.meta.groupBy || 'time';
+const todayMs = () => +sod(new Date());
+const fmtD = (ms, o) => new Intl.DateTimeFormat(loc(), o).format(ms);
+const wkStart = (ms) => { const d = sod(ms), first = S.settings.ui === 'he' ? 0 : 1; return +addDays(d, -((d.getDay() - first + 7) % 7)); };
+const tasksOn = (ms) => S.items.filter((i) => i.type === 'task' && i.due != null && +sod(i.due) === ms);
+const colorOf = (i) => (isLate(i) ? 'var(--late)' : (i.cat && catOf(i.cat) || {}).c || 'var(--c-task)');
+const dayName = (ms) => { const d = dayDiff(ms); return d === 0 ? t('today') : d === 1 ? t('tomorrow') : d === -1 ? t('yesterday') : fmtD(ms, { weekday: 'long' }); };
+function navBar(label, sub, showToday) {
+  return `<div class="navbar"><button class="navbtn" data-act="nav" data-dir="-1" aria-label="${t('prev')}">${ic('chevL', 20)}</button>
+    <div class="navlbl"><b>${esc(label)}</b>${showToday ? `<button class="pill" data-act="nav-today">${t('today')}</button>` : ''}${sub ? `<small>${esc(sub)}</small>` : ''}</div>
+    <button class="navbtn" data-act="nav" data-dir="1" aria-label="${t('next')}">${ic('chevR', 20)}</button></div>`;
+}
+function navMove(dir) {
+  if (tview === 'day') cur = +addDays(cur, dir);
+  else if (tview === 'week') cur = +addDays(cur, 7 * dir);
+  else { const d = new Date(cur); const m = new Date(d.getFullYear(), d.getMonth() + dir, 1); const n = new Date(); cur = m.getFullYear() === n.getFullYear() && m.getMonth() === n.getMonth() ? todayMs() : +m; }
+  render();
+}
+const evRow = (a) => `<li class="item agenda ev"><span class="tm">${a.allDay ? '' : esc(hhmm(new Date(a.start)))}</span><span class="check" aria-hidden="true">${ic('cal', 18)}</span><div class="body"><span class="txt" dir="auto">${esc(a.text)}</span></div></li>`;
+function viewDay() {
+  const d = cur, isT = d === todayMs();
+  const items = tasksOn(d), open = items.filter((i) => !i.done).sort(byDue), done = items.filter((i) => i.done);
+  const late = isT ? openTasks((i) => isLate(i) && +sod(i.due) < d) : [];
+  const ag = (G && G.agenda) || [];
+  const evs = ag.filter((a) => !a.seder && !a.allDay && +sod(Date.parse(a.start)) === d);
+  const allDay = ag.filter((a) => !a.seder && a.allDay && +sod(Date.parse(a.start)) <= d && +sod(Date.parse(a.end) - 1) >= d);
+  const tl = open.filter((i) => i.hasTime).map((i) => ({ at: i.due, html: row(i, null, { noDue: true, lead: `<span class="tm ${isLate(i) ? 'late' : ''}">${hhmm(new Date(i.due))}</span>` }) }))
+    .concat(evs.map((a) => ({ at: Date.parse(a.start), html: evRow(a) }))).sort((a, b) => a.at - b.at);
+  const any = open.filter((i) => !i.hasTime);
+  let h = navBar(dayName(d), fmtD(d, { weekday: dayDiff(d) >= -1 && dayDiff(d) <= 1 ? 'long' : undefined, day: 'numeric', month: 'long' }), !isT);
+  h += group(t('late'), late, 'late', '', ['today', 'tomorrow']);
+  if (tl.length) h += sect(t('schedule'), tl.length, 'g-today', tl.map((x) => x.html).join(''));
+  if (any.length || allDay.length) h += sect(t('anytime'), any.length + allDay.length, 'g-any', allDay.map(evRow).join('') + any.map((i) => row(i)).join(''));
+  h += group(t('done'), done, 'g-done');
+  if (!late.length && !tl.length && !any.length && !allDay.length && !done.length) h += `<div class="empty"><div class="big">${isT ? t('emptyToday') : t('dayClear')}</div></div>`;
+  return h;
+}
+function viewWeek() {
+  const ws = wkStart(cur), tod = todayMs(), days = [...Array(7)].map((_, k) => +addDays(ws, k));
+  const short = { day: 'numeric', month: 'short' };
+  let h = navBar(`${fmtD(days[0], short)} – ${fmtD(days[6], short)}`, '', !days.includes(tod));
+  h += `<div class="wstrip">${days.map((ms) => { const o = tasksOn(ms).filter((i) => !i.done);
+    return `<button class="wd ${ms === tod ? 'today' : ''}" data-act="pickday" data-day="${ms}" data-to="day"><small>${esc(fmtD(ms, { weekday: 'short' }))}</small><b>${new Date(ms).getDate()}</b><span class="dots">${o.slice(0, 4).map((i) => `<i style="--cc:${colorOf(i)}"></i>`).join('')}</span></button>`; }).join('')}</div>`;
+  if (days.includes(tod)) h += group(t('late'), openTasks((i) => isLate(i) && +sod(i.due) < tod), 'late', '', ['today', 'tomorrow']);
+  for (const ms of days) {
+    if (ms < tod && (days.includes(tod) || !tasksOn(ms).length)) continue; // this week: past days' open items are under Overdue
+    const its = tasksOn(ms), o = its.filter((i) => !i.done).sort(byDue), dn = its.filter((i) => i.done);
+    const title = `${dayName(ms)} · ${fmtD(ms, { day: 'numeric', month: 'numeric' })}`;
+    h += o.length || dn.length ? sect(title, o.length, ms === tod ? 'g-today' : 'g-week', o.concat(dn).map((i) => row(i)).join('')) : `<div class="freeday"><b>${esc(title)}</b>${t('freeDay')}</div>`;
+  }
+  return h;
+}
+function viewMonth() {
+  const c = new Date(cur), first = new Date(c.getFullYear(), c.getMonth(), 1), last = +new Date(c.getFullYear(), c.getMonth() + 1, 0), tod = todayMs();
+  const cells = []; for (let d = wkStart(+first); cells.length < 42 && (cells.length % 7 || d <= last); d = +addDays(d, 1)) cells.push(d);
+  let h = navBar(fmtD(+first, { month: 'long', year: 'numeric' }), '', !(tod >= +first && tod <= last));
+  h += `<div class="mgrid">${cells.slice(0, 7).map((ms) => `<div class="mdow">${esc(fmtD(ms, { weekday: 'narrow' }))}</div>`).join('')}${cells.map((ms) => {
+    const its = tasksOn(ms), o = its.filter((i) => !i.done);
+    const cls = [new Date(ms).getMonth() !== first.getMonth() && 'out', ms === tod && 'today', ms === cur && 'sel'].filter(Boolean).join(' ');
+    return `<button class="mc ${cls}" data-act="pickday" data-day="${ms}" aria-label="${esc(fmtD(ms, { weekday: 'long', day: 'numeric', month: 'long' }))}"><b>${new Date(ms).getDate()}</b>${o.slice(0, 3).map((i) => `<i style="--cc:${colorOf(i)}"></i>`).join('')}${o.length > 3 ? `<em dir="ltr">+${o.length - 3}</em>` : ''}${its.length && !o.length ? `<span class="ok">${ic('check', 12)}</span>` : ''}</button>`; }).join('')}</div>`;
+  const its = tasksOn(cur), o = its.filter((i) => !i.done).sort(byDue), dn = its.filter((i) => i.done);
+  const title = `${dayName(cur)} · ${fmtD(cur, { day: 'numeric', month: 'long' })}`;
+  h += o.length || dn.length ? sect(title, o.length, cur === tod ? 'g-today' : 'g-week', o.concat(dn).map((i) => row(i)).join(''), `<button data-act="pickday" data-day="${cur}" data-to="day">${t('openDay')}</button>`)
+    : `<div class="freeday"><b>${esc(title)}</b>${t('freeDay')}</div>`;
+  return h;
+}
+const viewTasks = () => ({ day: viewDay, week: viewWeek, month: viewMonth, all: viewAll }[tview] || viewDay)();
+function hdrExtra() {
+  if (query) return '';
+  if (tab === 'tasks') return `<div class="vtabs" role="group">${[['day', 'vDay'], ['week', 'vWeek'], ['month', 'vMonth'], ['all', 'all']].map(([k, l]) => `<button data-act="view" data-v="${k}" aria-pressed="${tview === k}">${t(l)}</button>`).join('')}</div>`;
+  if (tab !== 'today') return '';
+  const tasks = openTasks(), late = tasks.filter(isLate).length, today = tasks.filter((i) => i.due != null && !isLate(i) && dayDiff(i.due) === 0).length, dn = doneTodayN();
+  const all = late + today + dn, w = (n) => (all ? (100 * n) / all : 0);
+  return `<div class="stats"><div class="stat" style="--sc:var(--sky)"><b>${today}</b><span>${t('stToday')}</span></div><div class="stat" style="--sc:var(--late)"><b>${late}</b><span>${t('stLate')}</span></div><div class="stat" style="--sc:var(--ok)"><b>${dn}</b><span>${t('stDone')}</span></div></div>` +
+    (all ? `<div class="battery" aria-hidden="true"><i style="width:${w(dn)}%;background:var(--ok)"></i><i style="width:${w(today)}%;background:var(--sky)"></i><i style="width:${w(late)}%;background:var(--late)"></i></div>` : '');
 }
 function viewShop() {
   const open = S.items.filter((i) => i.type === 'shop' && !i.done).sort((a, b) => a.created - b.created);
@@ -1075,6 +1232,7 @@ function render() {
   $('#hdrTitle').textContent = query ? t('results') : tab === 'today' ? greeting() : t(tab);
   const lateN = S.items.filter(isLate).length, shopN = S.items.filter((i) => i.type === 'shop' && !i.done).length;
   const tb = (name, icon, badge, soft) => `<button class="tab" data-act="go" data-tab="${name}" ${tab === name && !query ? 'aria-current="page"' : ''}>${ic(icon)}<span>${t(name)}</span>${badge ? `<span class="badge ${soft ? 'soft' : ''}">${badge}</span>` : ''}</button>`;
+  $('#hdrExtra').innerHTML = hdrExtra();
   $('#tabs').innerHTML = tb('today', 'sun') + tb('tasks', 'tasks', lateN) + `<button class="mic" data-act="mic" aria-label="${t('mic')}">${ic('mic', 30)}</button>` + tb('shop', 'cart', shopN, true) + tb('notes', 'note');
   $('#view').innerHTML = query ? viewSearch() : { today: viewToday, tasks: viewTasks, shop: viewShop, notes: viewNotes }[tab]();
 }
@@ -1345,6 +1503,11 @@ document.addEventListener('click', (e) => {
     case 'pin': if (it) { it.pinned = !it.pinned; commit(); if (sheet.open && editId) openEdit(editId); } break;
     case 'example': handle(b.textContent, false); break;
     case 'cat': catFilter = b.dataset.cat; render(); break;
+    case 'view': tview = b.dataset.v; S.meta.tview = tview; if (tview !== 'all') cur = todayMs(); save(); render(); window.scrollTo(0, 0); break;
+    case 'nav': navMove(+b.dataset.dir); break;
+    case 'nav-today': cur = todayMs(); render(); break;
+    case 'pickday': cur = +b.dataset.day; if (b.dataset.to) { tview = b.dataset.to; S.meta.tview = tview; save(); window.scrollTo(0, 0); } render(); break;
+    case 'groupby': groupBy = b.dataset.k; S.meta.groupBy = groupBy; save(); render(); break;
     case 'tri-today': if (it) postpone(it, 0); break;
     case 'tri-tomorrow': if (it) postpone(it, 1); break;
     case 'tri-drop': if (it) { const keep = S.items.slice(); removeIds([it.id]); commit(); afterTriage(); toast(t('deleted'), [[t('undo'), () => { S.items = keep; commit(); }]]); } break;
