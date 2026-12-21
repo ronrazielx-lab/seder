@@ -5,8 +5,8 @@ with a shared secret. It writes and reads:
 
 | Seder item | Google |
 |---|---|
-| task with a time | Calendar event (default calendar), alert at the time, tagged `seder=<id>` |
-| task with a date only | Tasks → "My Tasks", due that day |
+| task with a date | Tasks → "My Tasks", due that day; an hour is kept as a `⏰ 17:30` line in the task's notes |
+| task marked for the calendar | Calendar event (default calendar), tagged `seder=<id>`; removed when the task is done |
 | task without a date | Tasks → "Inbox" |
 | shopping item | Tasks → "Shopping" |
 | note | a row in the log |
@@ -34,5 +34,6 @@ The URL stays the same.
 ## API (POST, body is JSON sent as text/plain)
 
 `{secret, action, data}` → `{ok, ...}`. Actions: `ping`; `put {item, ref?}` → `{ref}`; `remove {ref, text?}`;
-`batch {ops:[{op:'put'|'remove', ...}]}` → `{results}`; `sync` → `{tasks, events, agenda, window}`;
-`log {source, kind, text, status?}` (for the Gmail and WhatsApp readers).
+`batch {v, ops:[{op:'put'|'remove', ...}]}` → `{results}` (`v: 4` = the app knows that only marked tasks go into the
+calendar); `sync` → `{tasks, events, agenda, agendaWindow, window}` (`agenda` is the calendar for about five months
+around today); `agenda {from, to}` for other dates; `log {source, kind, text, status?}`.

@@ -264,6 +264,11 @@ section.grp ul.list{border-inline-start:6px solid var(--gc,var(--line))}
 .sheet label.chk input{width:auto}
 #eCodex:not([hidden]){display:flex;flex-direction:column;gap:10px}
 #sAiKey{flex:1;border:1px solid var(--line);background:var(--card2);border-radius:12px;padding:11px 12px}
+.item.ev .txt{color:var(--ink)}
+.item.past{opacity:.5}
+.qd{display:flex;gap:8px;flex-wrap:wrap}
+.qd button{padding:7px 13px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-size:14px;color:var(--ink);font-weight:500}
+.sheet label.chk .ic{color:var(--muted)}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -271,6 +276,7 @@ section.grp ul.list{border-inline-start:6px solid var(--gc,var(--line))}
 <div id="app">
   <header class="top">
     <div class="ttl"><div class="date" id="hdrDate"></div><h1 id="hdrTitle"></h1></div>
+    <button class="iconbtn" data-act="go" data-tab="notes" id="btnNotes"></button>
     <button class="iconbtn" data-act="search" id="btnSearch"></button>
     <button class="iconbtn" data-act="settings" id="btnSettings"></button>
     <div id="hdrExtra"></div>
@@ -303,7 +309,7 @@ section.grp ul.list{border-inline-start:6px solid var(--gc,var(--line))}
 'use strict';
 /* ───────────── storage ───────────── */
 const KEY = 'seder.v1';
-const DEFAULTS = { ui: 'he', voice: 'he-IL', speak: true, theme: 'auto', morning: '08:00', evening: '21:00', nag: '15', askWhen: true, dayForAll: true, autoListen: false };
+const DEFAULTS = { ui: 'he', voice: 'he-IL', speak: true, theme: 'auto', nag: '15', dayForAll: true, autoListen: false };
 let S = load();
 function load() {
   try {
@@ -325,7 +331,7 @@ const STR = {
     sumToday: (n, l, d) => [n ? `${many(n, 'דבר אחד', 'דברים')} להיום` : 'אין משימות להיום', l ? `${l} באיחור` : '', d ? `✓ ${d} הושלמו היום` : ''].filter(Boolean).join(' · '),
     late: 'באיחור', week: 'בימים הקרובים', later: 'בהמשך', someday: 'בלי תאריך', done: 'הושלמו', pinned: 'נעוצים', upcoming: 'בימים הקרובים', bought: 'נקנו', all: 'הכל',
     shopCard: (n) => `${many(n, 'פריט אחד', 'פריטים')} ברשימת הקניות`, shopCardSub: 'הקישו כדי לפתוח',
-    emptyToday: 'היום פנוי. מה צריך לזכור?', emptyTasks: 'אין משימות פתוחות.', emptyShop: 'רשימת הקניות ריקה.', emptyNotes: 'אין פתקים עדיין.',
+    emptyToday: 'היום פנוי.', emptyTasks: 'אין משימות פתוחות.', emptyShop: 'רשימת הקניות ריקה.', emptyNotes: 'אין פתקים עדיין.',
     tryThese: 'לחצו על המיקרופון ותגידו למשל:', clear: 'ניקוי', showDone: (n) => `הצגת ${n} שהושלמו`, hideDone: 'הסתרת הושלמו',
     examples: ['תזכיר לי מחר בשמונה בבוקר להתקשר לאמא', 'לקנות חלב, ביצים ולחם', 'לקבוע תור לרופא שיניים', 'פתק: מספר הרישוי של הרכב 12-345-67', 'מה יש לי היום?'],
     savedTask: 'נשמרה משימה', savedRem: 'נקבעה תזכורת', savedNote: 'נשמר פתק', savedShop: (n) => (n === 1 ? 'נוסף לקניות' : `נוספו ${n} פריטים לקניות`),
@@ -337,7 +343,7 @@ const STR = {
     briefTitle: 'התוכנית להיום', briefLine: (n, l, s) => [`${many(n, 'משימה אחת', 'משימות')}`, l ? `${l} מהן באיחור` : '', s ? `${s} בקניות` : ''].filter(Boolean).join(' · '), read: 'הקראה', letsGo: 'יאללה',
     reviewTitle: 'לפני שהיום נגמר', reviewLine: (n) => `${many(n, 'נשאר דבר אחד פתוח', 'דברים נשארו פתוחים')}. מה עושים איתם?`, reviewOk: 'סגרתי את היום', reviewClear: 'היום סגור. כל הכבוד!',
     morningNotif: (n) => `${many(n, 'דבר אחד מחכה', 'דברים מחכים')} לך היום`, eveningNotif: (n) => `${many(n, 'נשאר דבר אחד פתוח', 'דברים נשארו פתוחים')} מהיום`,
-    sTitle: 'הגדרות', sUi: 'שפת ממשק', sVoice: 'שפת דיבור', sVoiceSub: 'השפה שבה המיקרופון מקשיב', sSpeak: 'תשובות בקול', sSpeakSub: 'הקראת אישור ותזכורות', sTheme: 'מראה', auto: 'אוטומטי', light: 'בהיר', dark: 'כהה',
+    sTitle: 'הגדרות', sUi: 'שפת ממשק', sVoice: 'שפת דיבור', sVoiceSub: 'השפה שבה המיקרופון מקשיב', sSpeak: 'תשובות בקול', sSpeakSub: 'הקראת תזכורות ותשובות לשאלות', sTheme: 'מראה', auto: 'אוטומטי', light: 'בהיר', dark: 'כהה',
     sFollow: 'מעקב', sAsk: 'לשאול "מתי?"', sAskSub: 'כשאומרים משימה בלי זמן', sDay: 'לכל משימה יש יום', sDaySub: 'משימה בלי תאריך נכנסת להיום, כדי שלא תישכח', sNag: 'נדנוד', sNagSub: 'כל כמה זמן להזכיר שוב עד שמסמנים בוצע', off: 'כבוי', min: (n) => `${n} דק׳`,
     sMorning: 'התוכנית להיום', sMorningSub: 'מתי לקבל סיכום בוקר', sEvening: 'סגירת יום', sEveningSub: 'מתי לעבור על מה שנשאר פתוח', sAuto: 'להקשיב מיד בפתיחה', sAutoSub: 'המיקרופון נפתח כשנכנסים לאפליקציה',
     sNotify: 'התראות', sNotifySub: 'תזכורות קופצות כשהאפליקציה פתוחה או ברקע. לתזכורת שתצלצל תמיד, "ליומן".', on: 'פעילות', enable: 'הפעלה', blocked: 'חסומות בדפדפן',
@@ -351,7 +357,7 @@ const STR = {
     reminder: 'תזכורת', at: 'ב-', fromShare: 'נשמר מתוך שיתוף. אפשר לשנות כאן.', stillOpen: 'עדיין לא סומן כבוצע',
     gTitle: 'Google', gOffSub: 'לא מחובר. הכל נשמר רק בטלפון הזה.', gOnSub: (w) => `מחובר לחשבון ה-Google שלך. ${w}`, gNever: 'עוד לא סונכרן', gLast: (w) => `סונכרן ${w}`,
     gErrSub: (e) => (e === 'offline' ? 'אין חיבור כרגע. השינויים יישלחו כשיחזור.' : `שגיאה: ${e}`), gConnect: 'חיבור', gSyncNow: 'סנכרון עכשיו', gDisconnect: 'ניתוק',
-    gPastePh: 'הדביקו כאן את קישור החיבור', gConnecting: 'מתחבר…', gConnected: 'מחובר ל-Google. הפריטים עוברים ליומן ולמשימות.', gBad: 'הקישור לא תקין', gFail: 'החיבור נכשל. בדקו את הקישור ואת האינטרנט.',
+    gPastePh: 'הדביקו כאן את קישור החיבור', gConnecting: 'מתחבר…', gConnected: 'מחובר ל-Google.', gBad: 'הקישור לא תקין', gFail: 'החיבור נכשל. בדקו את הקישור ואת האינטרנט.',
     gOffQ: 'לנתק את Google? מה שכבר ב-Google יישאר שם, ומעכשיו הכל יישמר רק בטלפון.', gOff: 'נותק מ-Google', gWipeKeep: 'נמחק מהטלפון. מה שב-Google נשאר שם, והחיבור נותק.',
     gAgenda: 'ביומן', gNow: 'עכשיו', gMinAgo: (n) => `לפני ${n} דק׳`, gAt: (h) => `ב-${h}`,
     fRep: 'חוזר', rNone: 'לא חוזר', rD: 'כל יום', rW: 'כל שבוע', rW2: 'כל שבועיים', rM: 'כל חודש', rM1: 'כל תחילת חודש', rMEnd: 'כל סוף חודש', rY: 'כל שנה',
@@ -362,7 +368,8 @@ const STR = {
     sAi: 'הבנה חכמה (OpenAI)', sAiSub: 'אופציונלי: מפתח API אישי. מה שאומרים נשלח ל-OpenAI בחשבון שלך כדי להבין אותו טוב יותר. בלי מפתח, ההבנה נעשית בטלפון.', sAiPh: 'מפתח API (sk-…)', aiOn: 'פעיל', thinking: 'רגע…', widgetEmpty: 'היום פנוי ✨',
     vDay: 'יום', vWeek: 'שבוע', vMonth: 'חודש', prev: 'הקודם', next: 'הבא', schedule: 'לו״ז', anytime: 'במהלך היום', freeDay: 'פנוי',
     dayClear: 'אין כלום ביום הזה.', openDay: 'לתצוגת היום', byTime: 'לפי זמן', byArea: 'לפי תחום', noArea: 'בלי תחום', stToday: 'להיום', stLate: 'באיחור', stDone: 'בוצעו',
-    privacyG: 'מחובר ל-Google: משימות, קניות ותזכורות נשמרים גם ב-Google Tasks וביומן שלך, דרך סקריפט שרץ בחשבון שלך בלבד. שום שירות אחר לא רואה אותם.', sNotifySubNative: 'תזכורות ונדנודים מצלצלים גם כשהאפליקציה סגורה.'
+    privacyG: 'מחובר ל-Google: משימות וקניות נשמרות גם ב-Google Tasks שלך, והיומן שלך מוצג כאן. ליומן נכנס רק מה שתבחרו. הכל דרך סקריפט שרץ בחשבון שלך בלבד.', sNotifySubNative: 'תזכורות ונדנודים מצלצלים גם כשהאפליקציה סגורה.',
+    cal: 'יומן', inGcal: 'להכניס גם ליומן Google', nextWeek: 'שבוע הבא', noDateBtn: 'בלי תאריך', allToday: 'הכל להיום', until: 'עד', addTo: (x) => `להוסיף ל-${x}…`
   },
   en: {
     app: 'Mike', today: 'Today', tasks: 'Tasks', shop: 'Shopping', notes: 'Notes', tomorrow: 'Tomorrow', yesterday: 'Yesterday',
@@ -371,7 +378,7 @@ const STR = {
     sumToday: (n, l, d) => [n ? `${n} thing${n === 1 ? '' : 's'} for today` : 'Nothing due today', l ? `${l} overdue` : '', d ? `✓ ${d} done today` : ''].filter(Boolean).join(' · '),
     late: 'Overdue', week: 'Next few days', later: 'Later', someday: 'No date', done: 'Done', pinned: 'Pinned', upcoming: 'Coming up', bought: 'Bought', all: 'All',
     shopCard: (n) => `${n} item${n === 1 ? '' : 's'} on the shopping list`, shopCardSub: 'Tap to open',
-    emptyToday: 'Your day is clear. What should I remember?', emptyTasks: 'No open tasks.', emptyShop: 'The shopping list is empty.', emptyNotes: 'No notes yet.',
+    emptyToday: 'Your day is clear.', emptyTasks: 'No open tasks.', emptyShop: 'The shopping list is empty.', emptyNotes: 'No notes yet.',
     tryThese: 'Tap the mic and say, for example:', clear: 'Clear', showDone: (n) => `Show ${n} done`, hideDone: 'Hide done',
     examples: ['Remind me tomorrow at 8am to call mom', 'Buy milk, eggs and bread', 'Book a dentist appointment', 'Note: the car plate number is 12-345-67', "What's on today?"],
     savedTask: 'Task saved', savedRem: 'Reminder set', savedNote: 'Note saved', savedShop: (n) => (n === 1 ? 'Added to shopping' : `Added ${n} items to shopping`),
@@ -383,7 +390,7 @@ const STR = {
     briefTitle: "Today's plan", briefLine: (n, l, s) => [`${n} task${n === 1 ? '' : 's'}`, l ? `${l} overdue` : '', s ? `${s} to buy` : ''].filter(Boolean).join(' · '), read: 'Read it', letsGo: "Let's go",
     reviewTitle: 'Before the day ends', reviewLine: (n) => `${n} thing${n === 1 ? ' is' : 's are'} still open. What should happen to ${n === 1 ? 'it' : 'them'}?`, reviewOk: "I'm done for today", reviewClear: 'Day closed. Well done!',
     morningNotif: (n) => `${n} thing${n === 1 ? '' : 's'} waiting for you today`, eveningNotif: (n) => `${n} thing${n === 1 ? '' : 's'} still open from today`,
-    sTitle: 'Settings', sUi: 'Language', sVoice: 'Voice language', sVoiceSub: 'The language the mic listens for', sSpeak: 'Spoken replies', sSpeakSub: 'Read confirmations and reminders aloud', sTheme: 'Appearance', auto: 'Auto', light: 'Light', dark: 'Dark',
+    sTitle: 'Settings', sUi: 'Language', sVoice: 'Voice language', sVoiceSub: 'The language the mic listens for', sSpeak: 'Spoken replies', sSpeakSub: 'Read reminders and answers to questions aloud', sTheme: 'Appearance', auto: 'Auto', light: 'Light', dark: 'Dark',
     sFollow: 'Follow-through', sAsk: 'Ask "when?"', sAskSub: 'When you say a task without a time', sDay: 'Every task gets a day', sDaySub: "Undated tasks go on today so they don't get lost", sNag: 'Nagging', sNagSub: 'How often to remind again until you mark it done', off: 'Off', min: (n) => `${n} min`,
     sMorning: "Today's plan", sMorningSub: 'When to get the morning summary', sEvening: 'Close the day', sEveningSub: 'When to go over what is still open', sAuto: 'Listen on open', sAutoSub: 'The mic starts when you open the app',
     sNotify: 'Notifications', sNotifySub: 'Reminders pop up while the app is open or in the background. For an alarm that always rings, use "Calendar".', on: 'On', enable: 'Turn on', blocked: 'Blocked in browser',
@@ -397,7 +404,7 @@ const STR = {
     reminder: 'Reminder', at: 'at ', fromShare: 'Saved from share. Adjust it here.', stillOpen: 'Still not marked done',
     gTitle: 'Google', gOffSub: 'Not connected. Everything stays on this phone.', gOnSub: (w) => `Connected to your Google account. ${w}`, gNever: 'Not synced yet', gLast: (w) => `Synced ${w}`,
     gErrSub: (e) => (e === 'offline' ? 'Offline right now. Changes go up when you are back.' : `Error: ${e}`), gConnect: 'Connect', gSyncNow: 'Sync now', gDisconnect: 'Disconnect',
-    gPastePh: 'Paste the connect link here', gConnecting: 'Connecting…', gConnected: 'Connected to Google. Your items are moving to Calendar and Tasks.', gBad: 'That link is not valid', gFail: 'Could not connect. Check the link and the internet.',
+    gPastePh: 'Paste the connect link here', gConnecting: 'Connecting…', gConnected: 'Connected to Google.', gBad: 'That link is not valid', gFail: 'Could not connect. Check the link and the internet.',
     gOffQ: 'Disconnect Google? What is already in Google stays there; from now on everything stays on this phone only.', gOff: 'Disconnected from Google', gWipeKeep: 'Deleted from this phone. What is in Google stays there, and Google is disconnected.',
     gAgenda: 'In your calendar', gNow: 'just now', gMinAgo: (n) => `${n} min ago`, gAt: (h) => `at ${h}`,
     fRep: 'Repeats', rNone: "Doesn't repeat", rD: 'Every day', rW: 'Every week', rW2: 'Every 2 weeks', rM: 'Every month', rM1: 'Start of every month', rMEnd: 'End of every month', rY: 'Every year',
@@ -408,7 +415,8 @@ const STR = {
     sAi: 'Smart understanding (OpenAI)', sAiSub: 'Optional: your own API key. What you say is sent to OpenAI on your account so it is understood better. Without a key, understanding happens on the phone.', sAiPh: 'API key (sk-…)', aiOn: 'On', thinking: 'One moment…', widgetEmpty: 'Your day is clear ✨',
     vDay: 'Day', vWeek: 'Week', vMonth: 'Month', prev: 'Previous', next: 'Next', schedule: 'Schedule', anytime: 'Any time', freeDay: 'Free',
     dayClear: 'Nothing on this day.', openDay: 'Open the day', byTime: 'By time', byArea: 'By area', noArea: 'No area', stToday: 'Today', stLate: 'Overdue', stDone: 'Done',
-    privacyG: 'Connected to Google: tasks, shopping and reminders are also kept in your Google Tasks and Calendar, through a script that runs only in your own account. No other service sees them.', sNotifySubNative: 'Reminders and nags ring even when the app is closed.'
+    privacyG: 'Connected to Google: tasks and shopping are also kept in your Google Tasks, and your calendar is shown here. Only what you choose goes into the calendar. All through a script that runs only in your own account.', sNotifySubNative: 'Reminders and nags ring even when the app is closed.',
+    cal: 'Calendar', inGcal: 'Also put it in Google Calendar', nextWeek: 'Next week', noDateBtn: 'No date', allToday: 'All to today', until: 'until', addTo: (x) => `Add to ${x}…`
   }
 };
 const t = (k, ...a) => { const v = STR[S.settings.ui][k]; return typeof v === 'function' ? v(...a) : v; };
@@ -460,6 +468,7 @@ const P = {
   sparkle: '<path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0L14.06 8.5A2 2 0 0 0 15.5 9.94l6.14 1.58a.5.5 0 0 1 0 .96L15.5 14.06a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z"/>',
   bot: '<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/>', chevR: '<path d="m9 18 6-6-6-6"/>',
   lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  cal2: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
   cal: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4"/>',
   trash: '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
   volume: '<path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 18.4a9 9 0 0 0 0-12.7"/>'
@@ -684,7 +693,7 @@ function repLabel(r) {
 // Done with a repeating task → the next one appears. Returns the new item (or null).
 function spawnNext(it) {
   if (!it.rep || it.type !== 'task' || (it.repNext && byId(it.repNext))) return null;
-  const n = addItem({ type: 'task', text: it.text, cat: it.cat || null, rep: it.rep, hasTime: !!it.hasTime, due: nextOcc(it), ...(it.codex ? { codex: it.codex } : {}) });
+  const n = addItem({ type: 'task', text: it.text, cat: it.cat || null, rep: it.rep, hasTime: !!it.hasTime, due: nextOcc(it), ...(it.cal ? { cal: true } : {}), ...(it.codex ? { codex: it.codex } : {}) });
   it.repNext = n.id;
   if (n.codex && n.codex.auto) codexQueue(n, true);
   return n;
@@ -781,58 +790,46 @@ const resetRing = (it) => { it.ringAt = null; it.rings = 0; };
 // "Just put it on the list" / "בלי תאריך": the task goes on the list with no day and no "when?" question.
 const NOLIST_RE = /^(?:רק\s+)?(?:תוסיף|תכניס|תשים|שים|הוסף)\s+(?:את\s+זה\s+)?(?:ל|ב)רשימה[\s,:]*|[\s,]*(?:רק\s+)?(?:ל|ב)רשימה\s*$|[\s,]*בלי\s+תאריך\s*$|^just\s+(?:put|add)\s+(?:it\s+)?(?:on|to)\s+(?:the\s+)?list[\s,:]*|[\s,]*(?:just\s+)?(?:put\s+it\s+)?on\s+the\s+list\s*$|[\s,]*no\s+date\s*$/i;
 
+// "…ביומן" / "…in my calendar": only then does a task also go into Google Calendar.
+const CAL_RE = /(?:^|\s)(?:(?:תקבע|תקבעי|תכניס|תכניסי|תוסיף|תוסיפי|שים|שימי|לקבוע|להוסיף)\s+)?(?:לי\s+)?(?:ב|ל)יומן(?:\s+(?:שלי|של\s+גוגל|גוגל|google))?(?=[\s,.:]|$)|(?:^|\s)(?:(?:put|add)\s+(?:it\s+|this\s+)?)?(?:in|on|to)\s+(?:my\s+|the\s+)?(?:google\s+)?calendar(?=[\s,.:]|$)/i;
+
 function handle(raw, voice) {
   raw = raw.trim(); if (!raw) return;
   const c = command(raw);
   if (c && runCommand(c, voice) !== false) return;
   const noDate = NOLIST_RE.test(raw);
   if (noDate) raw = raw.replace(NOLIST_RE, ' ').replace(/\s+/g, ' ').trim();
+  const cal = !!G && CAL_RE.test(raw);
+  if (cal) raw = raw.replace(CAL_RE, ' ').replace(/\s+/g, ' ').trim();
   if (!raw) return;
-  if (aiOn()) { toast(t('thinking'), [], 2500); aiParse(raw).catch(() => null).then((p) => applyParsed(p || classify(raw), voice, noDate)); return; }
-  applyParsed(classify(raw), voice, noDate);
+  const o = { noDate, cal };
+  if (aiOn()) { toast(t('thinking'), [], 2500); aiParse(raw).catch(() => null).then((p) => applyParsed(p || classify(raw), o)); return; }
+  applyParsed(classify(raw), o);
 }
-function applyParsed(p, voice, noDate) {
+// Saves what was understood and shows one short line. It never reads it back.
+function applyParsed(p, o = {}) {
   if (p.type === 'shop') {
     const made = p.items.map((x) => addItem({ type: 'shop', text: x }));
     commit(); flash(made.map((i) => i.id));
     toast(t('savedShop', made.length), [[t('undo'), () => { removeIds(made.map((i) => i.id)); commit(); }]]);
-    if (voice) say(t('sayShop', p.items.join(', ')));
     return;
   }
   if (p.type === 'note') {
     const it = addItem({ type: 'note', text: p.text });
     commit(); flash([it.id]);
     toast(t('savedNote'), [[t('edit'), () => openEdit(it.id)], [t('undo'), () => { removeIds([it.id]); commit(); }]]);
-    if (voice) say(t('sayNote'));
     return;
   }
   const it = addItem({ type: 'task', text: p.text, due: p.due, hasTime: p.hasTime, cat: p.cat, ...(p.rep ? { rep: p.rep } : {}) });
-  const willAsk = !noDate && !it.rep && voice && it.due == null && S.settings.askWhen && S.settings.speak && canListen() && canSpeak();
-  if (!willAsk && !noDate) applyDefault(it);
+  // Said while looking at a day in the calendar: it goes on that day.
+  if (it.due == null && !o.noDate && !it.rep && tab === 'cal' && cur !== todayMs()) it.due = cur;
+  if (!o.noDate) applyDefault(it);
+  if (o.cal && it.due != null) it.cal = true;
   commit(); flash([it.id]);
   const label = (it.hasTime ? t('savedRem') : t('savedTask')) + (it.due != null ? ` · ${fmtDue(it)}` : '') + (it.rep ? ` · ${repLabel(it.rep)}` : '');
   toast(label, [[t('edit'), () => openEdit(it.id)], [t('undo'), () => { removeIds([it.id]); commit(); }]]);
-  if (willAsk) askWhen(it.id);
-  else if (voice) say(t('sayAdded', it.text + (it.rep ? ', ' + repLabel(it.rep) : '') + (it.due != null ? ', ' + fmtDue(it) : '')));
 }
 
-// The assistant asks "when?" out loud and listens for the answer.
-const SKIP_RE = /^(?:לא\s+משנה|לא\s+יודע|לא|סתם|אין|בלי|תדלג|דלג|whenever|no|nope|skip|doesn'?t\s+matter|never\s*mind|don'?t\s+know)/i;
-const NODATE_RE = /^(?:בלי\s+תאריך|אין\s+תאריך|מתישהו|no\s+date|someday|sometime)/i;
-function askWhen(id) {
-  say(t('askWhen'), { onend: () => listen({ question: t('askWhen'), followUp: (txt) => answerWhen(id, txt) }) });
-}
-function answerWhen(id, txt) {
-  const it = byId(id); if (!it) return;
-  txt = (txt || '').trim();
-  if (txt && NODATE_RE.test(txt)) { commit(); return reply(t('whenNone'), true); }
-  if (txt && !SKIP_RE.test(txt)) {
-    const w = parseWhen(txt, HEB.test(txt));
-    if (w.due != null) { it.due = w.due; it.hasTime = w.hasTime; resetRing(it); commit(); return reply(t('whenSet', fmtDue(it)), true); }
-  }
-  applyDefault(it); commit();
-  reply(it.due != null ? t('whenDefault') : t('whenNone'), true);
-}
 function reply(msg, voice) { toast(msg); if (voice) say(msg); }
 
 function runCommand(c, voice) {
@@ -857,21 +854,17 @@ function runCommand(c, voice) {
       if (!w.hasTime && hit.hasTime) { const o = new Date(hit.due); d.setHours(o.getHours(), o.getMinutes(), 0, 0); }
       hit.due = +d; hit.hasTime = w.hasTime || !!hit.hasTime; hit.postponed = (hit.postponed || 0) + 1; resetRing(hit); commit();
     }
-    const msg = hit.postponed >= 3 ? t('nudge3', hit.postponed) : t('moved', fmtDue(hit));
-    toast(msg, [[t('undo'), () => { Object.assign(hit, prev); commit(); }]], hit.postponed >= 3 ? 9000 : 6000);
-    if (voice) say(msg);
+    toast(t('moved', fmtDue(hit)), [[t('undo'), () => { Object.assign(hit, prev); commit(); }]]);
   } else if (c.cmd === 'drop') {
     const hit = findBest(c.q, S.items.filter((i) => !i.done));
     if (!hit) return false;
     const keep = S.items.slice(); removeIds([hit.id]); commit();
-    toast(t('sayDropped', hit.text), [[t('undo'), () => { S.items = keep; commit(); }]]);
-    if (voice) say(t('sayDropped', hit.text));
+    toast(t('deleted'), [[t('undo'), () => { S.items = keep; commit(); }]]);
   } else {
     const pool = S.items.filter((i) => !i.done && (c.cmd === 'bought' ? i.type === 'shop' : i.type !== 'note'));
     const hit = findBest(c.q, pool);
     if (!hit) return reply(t('sayNotFound'), voice);
     setDone(hit, true);
-    if (voice) say(t('sayDone', hit.text));
   }
 }
 
@@ -882,8 +875,8 @@ function setDone(it, val) {
   let nx = null;
   if (val) nx = spawnNext(it);
   else if (it.repNext) { const n = byId(it.repNext); if (n && !n.done) removeIds([n.id]); delete it.repNext; }
-  commit(); afterTriage();
-  if (val) toast(`${t('markedDone')}: ${it.text}` + (nx ? ` · ${t('nextRep', fmtDue(nx))}` : ''), [[t('undo'), () => { if (nx) removeIds([nx.id]); Object.assign(it, prev); if (!prev.repNext) delete it.repNext; commit(); }]], nx ? 6000 : undefined);
+  commit();
+  if (val) toast(t('markedDone') + (nx ? ` · ${t('nextRep', fmtDue(nx))}` : ''), [[t('undo'), () => { if (nx) removeIds([nx.id]); Object.assign(it, prev); if (!prev.repNext) delete it.repNext; commit(); }]], nx ? 6000 : undefined);
 }
 // Move a task `days` days from today, keeping its time of day, and count the postponement.
 function postpone(it, days, quiet) {
@@ -891,15 +884,11 @@ function postpone(it, days, quiet) {
   const d = addDays(sod(new Date()), days);
   if (it.hasTime && it.due != null) { const o = new Date(it.due); d.setHours(o.getHours(), o.getMinutes(), 0, 0); }
   it.due = +d; it.postponed = (it.postponed || 0) + 1; resetRing(it);
-  commit(); afterTriage();
-  if (!quiet) toast(it.postponed >= 3 ? t('nudge3', it.postponed) : t('moved', fmtDue(it)), [[t('undo'), () => { Object.assign(it, prev); commit(); }]], it.postponed >= 3 ? 9000 : 6000);
+  commit();
+  if (!quiet) toast(t('moved', fmtDue(it)), [[t('undo'), () => { Object.assign(it, prev); commit(); }]]);
 }
 function snooze(it) { it.ringAt = Date.now() + snoozeMin() * 60000; commit(); toast(t('snoozed', snoozeMin())); }
 const snoozeMin = () => +S.settings.nag || 15;
-function inReview() { return Date.now() >= +atTime(S.settings.evening) && S.meta.reviewed !== dayKey(); }
-function afterTriage() {
-  if (inReview() && !leftoverToday().length && S.meta.reviewPending) { S.meta.reviewed = dayKey(); S.meta.reviewPending = false; save(); render(); setTimeout(() => toast(t('reviewClear')), 50); }
-}
 
 /* ───────────── Android app (Capacitor) ───────────── */
 // In the Android app the same page runs in a WebView and uses the phone's own alarms, speech and sharing.
@@ -913,7 +902,6 @@ async function nativeInit() {
   if (!CAP) return;
   try {
     await NNotif.createChannel({ id: 'reminders', name: S.settings.ui === 'he' ? 'תזכורות' : 'Reminders', importance: 5, visibility: 1, vibration: true });
-    await NNotif.createChannel({ id: 'daily', name: S.settings.ui === 'he' ? 'בוקר וערב' : 'Morning and evening', importance: 4, visibility: 1 });
     await NNotif.registerActionTypes({ types: [{ id: 'REMIND', actions: [{ id: 'done', title: t('doneBtn') }, { id: 'snooze', title: t('snooze', snoozeMin()) }, { id: 'tomorrow', title: t('tomorrowBtn') }] }] });
     await NNotif.addListener('localNotificationActionPerformed', (a) => {
       const id = a && a.notification && a.notification.extra && a.notification.extra.id;
@@ -934,7 +922,7 @@ async function nativeInit() {
     try { NSederSync.addListener('launch', (r) => { if (r && r.action === 'listen') listen(); }); } catch (e) {}
   }
 }
-// Hands every upcoming ring (reminder + nags, morning plan, evening review) to Android's alarm clock.
+// Hands every upcoming ring (reminder + nags) to Android's alarm clock.
 let nTimer = null;
 function scheduleNative() { if (!CAP) return; clearTimeout(nTimer); nTimer = setTimeout(scheduleNativeNow, 300); }
 async function scheduleNativeNow() {
@@ -953,15 +941,6 @@ async function scheduleNativeNow() {
         const ts = rt + (j - first) * nag * 60000;
         if (ts > now + 1000 && ts < horizon) list.push({ id: nid(it.id, j), title: it.text, body: j > 0 ? t('stillOpen') : (it.cat && catOf(it.cat) ? `${t('reminder')} · ${catOf(it.cat)[S.settings.ui]}` : t('reminder')), channelId: 'reminders', actionTypeId: 'REMIND', extra: { id: it.id }, schedule: { at: new Date(ts), allowWhileIdle: true }, ...NICON });
       }
-    }
-    const open = openTasks((i) => i.due != null);
-    for (let d = 0; d < 7; d++) {
-      const day = addDays(sod(new Date()), d), end = +addDays(day, 1);
-      const n = open.filter((i) => i.due < end).length; if (!n) continue;
-      const at = (hm) => { const x = atTime(hm); x.setFullYear(day.getFullYear(), day.getMonth(), day.getDate()); return x; };
-      const m = at(S.settings.morning), e = at(S.settings.evening);
-      if (+m > now) list.push({ id: 1 + d, title: t('briefTitle'), body: t('morningNotif', n), channelId: 'daily', schedule: { at: m, allowWhileIdle: true }, ...NICON });
-      if (+e > now && !(d === 0 && S.meta.reviewed === dayKey())) list.push({ id: 11 + d, title: t('reviewTitle'), body: t('eveningNotif', n), channelId: 'daily', schedule: { at: e, allowWhileIdle: true }, ...NICON });
     }
     list.sort((a, b) => a.schedule.at - b.schedule.at);
     if (list.length) await NNotif.schedule({ notifications: list.slice(0, 400) });
@@ -1018,8 +997,6 @@ function listen(opts = {}) {
   rec = r;
   try { r.start(); } catch (e) { rec = null; ov.hidden = true; if (follow) follow(''); else toast(t('speechErr')); }
 }
-const canListen = () => CAP || !!SR;
-const canSpeak = () => CAP || !!window.speechSynthesis;
 async function listenNative(opts) {
   const follow = opts.followUp;
   try {
@@ -1059,7 +1036,7 @@ function say(text, opts = {}) {
   speechSynthesis.cancel(); speechSynthesis.speak(u);
 }
 
-/* ───────────── reminders, nagging, morning plan, evening review ───────────── */
+/* ───────────── reminders and nagging ───────────── */
 let timers = [];
 // ringAt: null = ring at the task's time; a number = next (nag/snooze) ring; -1 = quiet.
 function ringTime(it) {
@@ -1084,9 +1061,6 @@ function schedule() {
     }
     if (rt - now < 2 ** 31 - 1) timers.push(setTimeout(() => ring(it.id), rt - now));
   }
-  const today = dayKey(), m = +atTime(S.settings.morning), e = +atTime(S.settings.evening);
-  if (S.meta.mNotified !== today && m > now) timers.push(setTimeout(morning, m - now));
-  if (S.meta.eNotified !== today && e > now) timers.push(setTimeout(evening, e - now));
   timers.push(setTimeout(() => { schedule(); render(); }, +addDays(sod(new Date()), 1) - now + 1000));
   if (changed) save();
   scheduleNative();
@@ -1101,16 +1075,6 @@ function ring(id) {
   toast(`⏰ ${it.text}`, [[t('doneBtn'), () => setDone(it, true)], [t('snooze', snoozeMin()), () => snooze(it)], [t('tomorrowBtn'), () => postpone(it, 1)]], 45000);
   if (document.visibilityState === 'visible') say(`${t('reminder')}: ${it.text}`);
   if (!CAP) notify(t('reminder'), it.text, it.id, true);
-}
-function morning() {
-  S.meta.mNotified = dayKey(); save(); render();
-  const n = leftoverToday().length;
-  if (n && !CAP) notify(t('briefTitle'), t('morningNotif', n), 'morning');
-}
-function evening() {
-  S.meta.eNotified = dayKey(); save(); render();
-  const n = leftoverToday().length;
-  if (n && !CAP) notify(t('reviewTitle'), t('eveningNotif', n), 'evening');
 }
 function notify(title, body, tag, withActions) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
@@ -1169,26 +1133,25 @@ async function importFile(file) {
 /* ───────────── rendering ───────────── */
 const $ = (q) => document.querySelector(q);
 let tab = 'today', query = '', showDone = false, flashIds = [], catFilter = '';
-function go(name) { tab = name; query = ''; $('#searchInput').value = ''; $('#searchBar').hidden = true; render(); window.scrollTo(0, 0); }
+function go(name) { if (name === 'cal' && tab === 'cal') cur = todayMs(); tab = name; query = ''; $('#searchInput').value = ''; $('#searchBar').hidden = true; render(); window.scrollTo(0, 0); }
 let flashTimer = null;
 function flash(ids) { flashIds = ids; clearTimeout(flashTimer); flashTimer = setTimeout(() => { flashIds = []; render(); }, 1600); render(); }
 
-function row(it, tri, o = {}) {
+function row(it, o = {}) {
   const late = isLate(it);
   const c = it.type === 'task' && it.cat && catOf(it.cat);
   const bits = [];
-  if (it.due != null && !it.done && !o.noDue) bits.push(`<span class="due ${late ? 'late' : ''}">${ic(it.hasTime ? 'clock' : 'cal', 14)}${esc(fmtDue(it))}</span>`);
+  if (it.due != null && !it.done && !o.noDue) bits.push(`<span class="due ${late ? 'late' : ''}">${ic(it.hasTime ? 'clock' : 'cal2', 14)}${esc(fmtDue(it))}</span>`);
+  if (it.cal && !it.done) bits.push(`<span class="cx">${ic('cal2', 13)}Google</span>`);
   if (c) bits.push(`<span class="cat" style="--cc:${c.c}">${esc(c[S.settings.ui])}</span>`);
   if (it.rep && !it.done) bits.push(`<span class="rep">${ic('repeat', 13)}${esc(repLabel(it.rep))}</span>`);
   const cj = G && G.codex && G.codex[it.id];
   if (cj && it.type === 'task') bits.push(`<span class="cx cx-${cj.state}"${cj.state === 'ready' && cj.link ? ` data-act="open-link" data-url="${esc(cj.link)}"` : ''}>${ic('bot', 13)}${t('cx_' + cj.state)}</span>`);
-  if (it.postponed && !it.done) bits.push(`<span class="pp ${it.postponed >= 3 ? 'bad' : ''}">${t('pp', it.postponed)}</span>`);
   const hl = flashIds.includes(it.id) ? ' style="background:var(--accent-soft)"' : '';
-  const triHtml = tri ? `<div class="tri">${tri.map((a) => a === 'today' ? `<button data-act="tri-today">${t('todayBtn')}</button>` : a === 'tomorrow' ? `<button data-act="tri-tomorrow">${t('tomorrowBtn')}</button>` : `<button data-act="tri-drop" aria-label="${t('del')}">${ic('x', 16)}</button>`).join('')}</div>` : '';
   const cb = c ? `--cb:${c.c};` : '';
   return `<li class="item t-${it.type} ${it.done ? 'done' : ''}" data-id="${it.id}"${hl ? hl.replace('style="', `style="${cb}`) : cb ? ` style="${cb}"` : ''}>${o.lead || ''}
     <button class="check" data-act="toggle" aria-label="${esc(it.text)}" aria-pressed="${it.done}"><span class="box">${ic('check', 16)}</span></button>
-    <button class="body" data-act="edit"><span class="txt" dir="auto">${esc(it.text)}</span>${bits.length ? `<span class="meta">${bits.join('')}</span>` : ''}</button>${triHtml}</li>`;
+    <button class="body" data-act="edit"><span class="txt" dir="auto">${esc(it.text)}</span>${bits.length ? `<span class="meta">${bits.join('')}</span>` : ''}</button></li>`;
 }
 function noteCard(it) {
   const created = new Intl.DateTimeFormat(loc(), { day: 'numeric', month: 'short' }).format(it.created);
@@ -1198,34 +1161,21 @@ function noteCard(it) {
     <button class="pin" data-act="pin" aria-label="${it.pinned ? t('unpin') : t('pin')}" aria-pressed="${!!it.pinned}">${ic('pin', 16)}</button></li>`;
 }
 const sect = (title, n, cls, inner, extra = '', gc = '') => `<section class="grp ${cls}"${gc ? ` style="--gc:${gc}"` : ''}><h2>${esc(title)} <span class="n">${n}</span><span class="sp"></span>${extra}</h2><ul class="list">${inner}</ul></section>`;
-const group = (title, items, cls = '', extra = '', tri, gc) => items.length ? sect(title, items.length, cls, items.map((i) => row(i, tri)).join(''), extra, gc) : '';
-const examplesHtml = () => `<div class="examples"><div style="margin-bottom:2px">${t('tryThese')}</div>${t('examples').map((x) => `<button data-act="example">${esc(x)}</button>`).join('')}</div>`;
+const group = (title, items, cls = '', extra = '', tri, gc) => items.length ? sect(title, items.length, cls, items.map((i) => row(i)).join(''), extra, gc) : '';
+const lateBtn = () => `<button data-act="late-today">${t('allToday')}</button>`;
 
 function viewToday() {
-  const tasks = openTasks();
-  const late = tasks.filter(isLate);
-  const today = tasks.filter((i) => i.due != null && !isLate(i) && dayDiff(i.due) === 0);
+  const tod = todayMs(), tasks = openTasks();
+  const late = tasks.filter((i) => i.due != null && +sod(i.due) < tod);
   const soon = tasks.filter((i) => i.due != null && dayDiff(i.due) >= 1 && dayDiff(i.due) <= 6).slice(0, 6);
   const pinned = S.items.filter((i) => i.type === 'note' && i.pinned);
   const shopN = S.items.filter((i) => i.type === 'shop' && !i.done).length;
-  const leftover = leftoverToday(), now = Date.now(), dk = dayKey();
-  let h = `<p class="summary" hidden>${esc(t('sumToday', today.length + late.length, late.length, doneTodayN()))}</p>`;
-  h += agendaHtml();
-  if (inReview() && leftover.length) {
-    if (!S.meta.reviewPending) { S.meta.reviewPending = true; save(); }
-    h += `<div class="panel night"><h3>${ic('moon', 18).replace('class="ic"', 'class="ic" style="display:inline;vertical-align:-3px;margin-inline-end:6px"')}${t('reviewTitle')}</h3><p>${t('reviewLine', leftover.length)}</p>
-      <ul class="list">${leftover.map((i) => row(i, ['tomorrow', 'drop'])).join('')}</ul>
-      <div class="btns"><button class="btn" data-act="review-ok">${t('reviewOk')}</button></div></div>`;
-  } else {
-    if (now >= +atTime(S.settings.morning) && S.meta.briefed !== dk && leftover.length)
-      h += `<div class="panel"><h3>${t('briefTitle')}</h3><p>${esc(t('briefLine', leftover.length, late.length, shopN))}</p>
-        <div class="btns"><button class="btn" data-act="brief-read">${ic('volume', 18)}${t('read')}</button><button class="btn primary" data-act="brief-ok">${t('letsGo')}</button></div></div>`;
-    h += group(t('late'), late, 'late', '', ['today', 'tomorrow']) + group(t('today'), today, 'g-today');
-  }
+  const day = dayParts(tod);
+  let h = group(t('late'), late, 'late', lateBtn()) + day.split();
+  if (!late.length && !day.n) h += `<div class="empty"><div class="big">${t('emptyToday')}</div></div>`;
   h += group(t('upcoming'), soon, 'g-week');
   if (shopN) h += `<button class="card" data-act="go" data-tab="shop"><span class="dot" style="background:color-mix(in srgb,var(--c-shop) 16%,transparent);color:var(--c-shop)">${ic('cart')}</span><span class="grow">${esc(t('shopCard', shopN))}<small>${t('shopCardSub')}</small></span></button>`;
   if (pinned.length) h += `<section class="grp"><h2>${t('pinned')}</h2><ul class="notes">${pinned.map(noteCard).join('')}</ul></section>`;
-  if (!late.length && !today.length && !soon.length) h += `<div class="empty"><div class="big">${t('emptyToday')}</div>${S.items.length < 4 ? examplesHtml() : ''}</div>`;
   return h;
 }
 function viewAll() {
@@ -1237,11 +1187,11 @@ function viewAll() {
   const done = S.items.filter((i) => i.type === 'task' && i.done && fc(i)).sort((a, b) => b.doneAt - a.doneAt);
   const g = (f) => open.filter((i) => !isLate(i) && i.due != null && f(dayDiff(i.due)));
   let h = present.length ? `<div class="chips" role="group"><button data-act="cat" data-cat="" aria-pressed="${!catFilter}">${t('all')} ${all.length}</button>${present.map((c) => `<button data-act="cat" data-cat="${c.id}" aria-pressed="${catFilter === c.id}" style="--cc:${c.c}"><span class="d"></span>${esc(c[S.settings.ui])} ${all.filter((i) => i.cat === c.id).length}</button>`).join('')}</div>` : '';
-  h += `<div class="seg" style="margin-bottom:14px">${['time', 'area'].map((k) => `<button data-act="groupby" data-k="${k}" aria-pressed="${groupBy === k}">${t(k === 'time' ? 'byTime' : 'byArea')}</button>`).join('')}</div>`;
+  if (open.length) h += `<div class="seg" style="margin-bottom:14px">${['time', 'area'].map((k) => `<button data-act="groupby" data-k="${k}" aria-pressed="${groupBy === k}">${t(k === 'time' ? 'byTime' : 'byArea')}</button>`).join('')}</div>`;
   if (groupBy === 'area') h += CATS.map((c) => group(c[S.settings.ui], open.filter((i) => i.cat === c.id), '', '', null, c.c)).join('') + group(t('noArea'), open.filter((i) => !i.cat || !catOf(i.cat)), 'g-plain');
-  else h += group(t('late'), open.filter(isLate), 'late', '', ['today', 'tomorrow']) + group(t('today'), g((d) => d === 0), 'g-today') + group(t('tomorrow'), g((d) => d === 1), 'g-tomorrow') +
+  else h += group(t('late'), open.filter(isLate), 'late', lateBtn()) + group(t('today'), g((d) => d === 0), 'g-today') + group(t('tomorrow'), g((d) => d === 1), 'g-tomorrow') +
     group(t('week'), g((d) => d >= 2 && d <= 6), 'g-week') + group(t('later'), g((d) => d >= 7), 'g-later') + group(t('someday'), open.filter((i) => i.due == null), 'g-someday');
-  if (!open.length) h += `<div class="empty"><div class="big">${t('emptyTasks')}</div>${S.items.length < 4 ? examplesHtml() : ''}</div>`;
+  if (!open.length) h += `<div class="empty"><div class="big">${t('emptyTasks')}</div></div>`;
   if (done.length) {
     h += showDone ? group(t('done'), done.slice(0, 50), 'g-done', `<button data-act="clear-done">${t('clear')}</button>`) : '';
     h += `<button class="ghost" data-act="toggle-done">${showDone ? t('hideDone') : t('showDone', done.length)}</button>`;
@@ -1249,14 +1199,35 @@ function viewAll() {
   return h;
 }
 
-/* ───────────── day / week / month ───────────── */
-let tview = S.meta.tview || 'day', cur = +sod(new Date()), groupBy = S.meta.groupBy || 'time';
+/* ───────────── calendar: your Google Calendar and your tasks, day by day ───────────── */
+let tview = ['day', 'week', 'month'].includes(S.meta.tview) ? S.meta.tview : 'month', cur = +sod(new Date()), groupBy = S.meta.groupBy || 'time';
 const todayMs = () => +sod(new Date());
 const fmtD = (ms, o) => new Intl.DateTimeFormat(loc(), o).format(ms);
 const wkStart = (ms) => { const d = sod(ms), first = S.settings.ui === 'he' ? 0 : 1; return +addDays(d, -((d.getDay() - first + 7) % 7)); };
-const tasksOn = (ms) => S.items.filter((i) => i.type === 'task' && i.due != null && +sod(i.due) === ms);
+const tasksOn = (ms) => S.items.filter((i) => i.type === 'task' && !i.done && i.due != null && +sod(i.due) === ms).sort(byDue);
 const colorOf = (i) => (isLate(i) ? 'var(--late)' : (i.cat && catOf(i.cat) || {}).c || 'var(--c-task)');
 const dayName = (ms) => { const d = dayDiff(ms); return d === 0 ? t('today') : d === 1 ? t('tomorrow') : d === -1 ? t('yesterday') : fmtD(ms, { weekday: 'long' }); };
+const evColor = (a) => (/^#[0-9a-f]{3,8}$/i.test(a.c || '') ? a.c : 'var(--muted)');
+// Google Calendar events for one day. The synced window covers about five months; other months are fetched when you page to them.
+const agX = new Map();
+function eventsOn(ms) {
+  if (!G) return [];
+  const w = G.awin, src = !w || (ms >= w.from && ms < w.to) ? G.agenda || [] : [...agX.values()].flat();
+  const out = [], seen = new Set();
+  for (const a of src) {
+    const s = Date.parse(a.start), e = Date.parse(a.end);
+    if (+sod(s) > ms || +sod(Math.max(s, e - 1)) < ms) continue;
+    const k = a.text + a.start; if (seen.has(k)) continue; seen.add(k);
+    out.push({ a, at: s, end: e, timed: !a.allDay && +sod(s) === ms });
+  }
+  return out.sort((x, y) => x.at - y.at);
+}
+function agNeed(from, to) {
+  const w = G && G.awin; if (!w || (from >= w.from && to <= w.to)) return;
+  const k = `${from}-${to}`; if (agX.has(k)) return;
+  agX.set(k, []);
+  gCall('agenda', { from: new Date(from).toISOString(), to: new Date(to).toISOString() }).then((r) => { agX.set(k, r.agenda || []); render(); }).catch(() => {});
+}
 function navBar(label, sub, showToday) {
   return `<div class="navbar"><button class="navbtn" data-act="nav" data-dir="-1" aria-label="${t('prev')}">${ic('chevL', 20)}</button>
     <div class="navlbl"><b>${esc(label)}</b>${showToday ? `<button class="pill" data-act="nav-today">${t('today')}</button>` : ''}${sub ? `<small>${esc(sub)}</small>` : ''}</div>
@@ -1268,60 +1239,54 @@ function navMove(dir) {
   else { const d = new Date(cur); const m = new Date(d.getFullYear(), d.getMonth() + dir, 1); const n = new Date(); cur = m.getFullYear() === n.getFullYear() && m.getMonth() === n.getMonth() ? todayMs() : +m; }
   render();
 }
-const evRow = (a) => `<li class="item agenda ev"><span class="tm">${a.allDay ? '' : esc(hhmm(new Date(a.start)))}</span><span class="check" aria-hidden="true">${ic('cal', 18)}</span><div class="body"><span class="txt" dir="auto">${esc(a.text)}</span></div></li>`;
+const evRow = (x, pad) => `<li class="item agenda ev${x.timed && x.end < Date.now() ? ' past' : ''}">${x.timed ? `<span class="tm">${hhmm(new Date(x.at))}</span>` : pad ? '<span class="tm"></span>' : ''}<span class="check" aria-hidden="true" style="color:${evColor(x.a)}">${ic('cal2', 18)}</span><div class="body"><span class="txt" dir="auto">${esc(x.a.text)}</span>${x.timed || x.a.loc ? `<span class="meta">${x.timed ? `<span class="due">${t('until')} ${hhmm(new Date(x.end))}</span>` : ''}${x.a.loc ? `<span class="tag" dir="auto">${esc(x.a.loc)}</span>` : ''}</span>` : ''}</div></li>`;
+// One day: what has an hour (events and timed tasks, in order) and what doesn't (all-day events, tasks for that day).
+function dayParts(ms) {
+  const open = tasksOn(ms), evs = eventsOn(ms);
+  const tl = open.filter((i) => i.hasTime).map((i) => ({ at: i.due, i })).concat(evs.filter((x) => x.timed).map((x) => ({ at: x.at, x }))).sort((a, b) => a.at - b.at);
+  const any = evs.filter((x) => !x.timed).map((x) => ({ x })).concat(open.filter((i) => !i.hasTime).map((i) => ({ i })));
+  const html = (r, pad) => r.x ? evRow(r.x, pad) : row(r.i, { noDue: true, lead: r.i.hasTime ? `<span class="tm ${isLate(r.i) ? 'late' : ''}">${hhmm(new Date(r.i.due))}</span>` : pad ? '<span class="tm"></span>' : '' });
+  return { n: tl.length + any.length,
+    split: () => (tl.length ? sect(t('schedule'), tl.length, 'g-today', tl.map((r) => html(r)).join('')) : '') + (any.length ? sect(t('anytime'), any.length, 'g-any', any.map((r) => html(r)).join('')) : ''),
+    mixed: () => any.concat(tl).map((r) => html(r, tl.length > 0)).join('') };
+}
+const dots = (ms, max, more) => { const cs = eventsOn(ms).map((x) => evColor(x.a)).concat(tasksOn(ms).map(colorOf)); return cs.slice(0, max).map((c) => `<i style="--cc:${c}"></i>`).join('') + (more && cs.length > max ? `<em dir="ltr">+${cs.length - max}</em>` : ''); };
 function viewDay() {
-  const d = cur, isT = d === todayMs();
-  const items = tasksOn(d), open = items.filter((i) => !i.done).sort(byDue), done = items.filter((i) => i.done);
-  const late = isT ? openTasks((i) => isLate(i) && +sod(i.due) < d) : [];
-  const ag = (G && G.agenda) || [];
-  const evs = ag.filter((a) => !a.seder && !a.allDay && +sod(Date.parse(a.start)) === d);
-  const allDay = ag.filter((a) => !a.seder && a.allDay && +sod(Date.parse(a.start)) <= d && +sod(Date.parse(a.end) - 1) >= d);
-  const tl = open.filter((i) => i.hasTime).map((i) => ({ at: i.due, html: row(i, null, { noDue: true, lead: `<span class="tm ${isLate(i) ? 'late' : ''}">${hhmm(new Date(i.due))}</span>` }) }))
-    .concat(evs.map((a) => ({ at: Date.parse(a.start), html: evRow(a) }))).sort((a, b) => a.at - b.at);
-  const any = open.filter((i) => !i.hasTime);
-  let h = navBar(dayName(d), fmtD(d, { weekday: dayDiff(d) >= -1 && dayDiff(d) <= 1 ? 'long' : undefined, day: 'numeric', month: 'long' }), !isT);
-  h += group(t('late'), late, 'late', '', ['today', 'tomorrow']);
-  if (tl.length) h += sect(t('schedule'), tl.length, 'g-today', tl.map((x) => x.html).join(''));
-  if (any.length || allDay.length) h += sect(t('anytime'), any.length + allDay.length, 'g-any', allDay.map(evRow).join('') + any.map((i) => row(i)).join(''));
-  h += group(t('done'), done, 'g-done');
-  if (!late.length && !tl.length && !any.length && !allDay.length && !done.length) h += `<div class="empty"><div class="big">${isT ? t('emptyToday') : t('dayClear')}</div></div>`;
-  return h;
+  const d = cur; agNeed(d, d + DAY);
+  const p = dayParts(d);
+  return navBar(dayName(d), fmtD(d, { weekday: dayDiff(d) >= -1 && dayDiff(d) <= 1 ? 'long' : undefined, day: 'numeric', month: 'long' }), d !== todayMs()) +
+    (p.n ? p.split() : `<div class="empty"><div class="big">${t('dayClear')}</div></div>`);
 }
 function viewWeek() {
   const ws = wkStart(cur), tod = todayMs(), days = [...Array(7)].map((_, k) => +addDays(ws, k));
+  agNeed(days[0], days[6] + DAY);
   const short = { day: 'numeric', month: 'short' };
   let h = navBar(`${fmtD(days[0], short)} – ${fmtD(days[6], short)}`, '', !days.includes(tod));
-  h += `<div class="wstrip">${days.map((ms) => { const o = tasksOn(ms).filter((i) => !i.done);
-    return `<button class="wd ${ms === tod ? 'today' : ''}" data-act="pickday" data-day="${ms}" data-to="day"><small>${esc(fmtD(ms, { weekday: 'short' }))}</small><b>${new Date(ms).getDate()}</b><span class="dots">${o.slice(0, 4).map((i) => `<i style="--cc:${colorOf(i)}"></i>`).join('')}</span></button>`; }).join('')}</div>`;
-  if (days.includes(tod)) h += group(t('late'), openTasks((i) => isLate(i) && +sod(i.due) < tod), 'late', '', ['today', 'tomorrow']);
+  h += `<div class="wstrip">${days.map((ms) => `<button class="wd ${ms === tod ? 'today' : ''}" data-act="pickday" data-day="${ms}" data-to="day"><small>${esc(fmtD(ms, { weekday: 'short' }))}</small><b>${new Date(ms).getDate()}</b><span class="dots">${dots(ms, 4)}</span></button>`).join('')}</div>`;
   for (const ms of days) {
-    if (ms < tod && (days.includes(tod) || !tasksOn(ms).length)) continue; // this week: past days' open items are under Overdue
-    const its = tasksOn(ms), o = its.filter((i) => !i.done).sort(byDue), dn = its.filter((i) => i.done);
-    const title = `${dayName(ms)} · ${fmtD(ms, { day: 'numeric', month: 'numeric' })}`;
-    h += o.length || dn.length ? sect(title, o.length, ms === tod ? 'g-today' : 'g-week', o.concat(dn).map((i) => row(i)).join('')) : `<div class="freeday"><b>${esc(title)}</b>${t('freeDay')}</div>`;
+    const p = dayParts(ms), title = `${dayName(ms)} · ${fmtD(ms, { day: 'numeric', month: 'numeric' })}`;
+    h += p.n ? sect(title, p.n, ms === tod ? 'g-today' : ms < tod ? '' : 'g-week', p.mixed()) : `<div class="freeday"><b>${esc(title)}</b>${t('freeDay')}</div>`;
   }
   return h;
 }
 function viewMonth() {
   const c = new Date(cur), first = new Date(c.getFullYear(), c.getMonth(), 1), last = +new Date(c.getFullYear(), c.getMonth() + 1, 0), tod = todayMs();
   const cells = []; for (let d = wkStart(+first); cells.length < 42 && (cells.length % 7 || d <= last); d = +addDays(d, 1)) cells.push(d);
+  agNeed(cells[0], cells[cells.length - 1] + DAY);
   let h = navBar(fmtD(+first, { month: 'long', year: 'numeric' }), '', !(tod >= +first && tod <= last));
   h += `<div class="mgrid">${cells.slice(0, 7).map((ms) => `<div class="mdow">${esc(fmtD(ms, { weekday: 'narrow' }))}</div>`).join('')}${cells.map((ms) => {
-    const its = tasksOn(ms), o = its.filter((i) => !i.done);
     const cls = [new Date(ms).getMonth() !== first.getMonth() && 'out', ms === tod && 'today', ms === cur && 'sel'].filter(Boolean).join(' ');
-    return `<button class="mc ${cls}" data-act="pickday" data-day="${ms}" aria-label="${esc(fmtD(ms, { weekday: 'long', day: 'numeric', month: 'long' }))}"><b>${new Date(ms).getDate()}</b>${o.slice(0, 3).map((i) => `<i style="--cc:${colorOf(i)}"></i>`).join('')}${o.length > 3 ? `<em dir="ltr">+${o.length - 3}</em>` : ''}${its.length && !o.length ? `<span class="ok">${ic('check', 12)}</span>` : ''}</button>`; }).join('')}</div>`;
-  const its = tasksOn(cur), o = its.filter((i) => !i.done).sort(byDue), dn = its.filter((i) => i.done);
-  const title = `${dayName(cur)} · ${fmtD(cur, { day: 'numeric', month: 'long' })}`;
-  h += o.length || dn.length ? sect(title, o.length, cur === tod ? 'g-today' : 'g-week', o.concat(dn).map((i) => row(i)).join(''), `<button data-act="pickday" data-day="${cur}" data-to="day">${t('openDay')}</button>`)
-    : `<div class="freeday"><b>${esc(title)}</b>${t('freeDay')}</div>`;
+    return `<button class="mc ${cls}" data-act="pickday" data-day="${ms}" aria-label="${esc(fmtD(ms, { weekday: 'long', day: 'numeric', month: 'long' }))}"><b>${new Date(ms).getDate()}</b>${dots(ms, 3, true)}</button>`; }).join('')}</div>`;
+  const p = dayParts(cur), title = `${dayName(cur)} · ${fmtD(cur, { day: 'numeric', month: 'long' })}`;
+  h += p.n ? sect(title, p.n, cur === tod ? 'g-today' : 'g-week', p.mixed()) : `<div class="freeday"><b>${esc(title)}</b>${t('freeDay')}</div>`;
   return h;
 }
-const viewTasks = () => ({ day: viewDay, week: viewWeek, month: viewMonth, all: viewAll }[tview] || viewDay)();
+const viewCal = () => ({ day: viewDay, week: viewWeek, month: viewMonth }[tview] || viewMonth)();
 function hdrExtra() {
   if (query) return '';
-  if (tab === 'tasks') return `<div class="vtabs" role="group">${[['day', 'vDay'], ['week', 'vWeek'], ['month', 'vMonth'], ['all', 'all']].map(([k, l]) => `<button data-act="view" data-v="${k}" aria-pressed="${tview === k}">${t(l)}</button>`).join('')}</div>`;
+  if (tab === 'cal') return `<div class="vtabs" role="group">${[['day', 'vDay'], ['week', 'vWeek'], ['month', 'vMonth']].map(([k, l]) => `<button data-act="view" data-v="${k}" aria-pressed="${tview === k}">${t(l)}</button>`).join('')}</div>`;
   if (tab !== 'today') return '';
-  const tasks = openTasks(), late = tasks.filter(isLate).length, today = tasks.filter((i) => i.due != null && !isLate(i) && dayDiff(i.due) === 0).length, dn = doneTodayN();
+  const tasks = openTasks(), late = tasks.filter((i) => i.due != null && dayDiff(i.due) < 0).length, today = tasks.filter((i) => i.due != null && dayDiff(i.due) === 0).length, dn = doneTodayN();
   const all = late + today + dn, w = (n) => (all ? (100 * n) / all : 0);
   return `<div class="stats"><div class="stat" style="--sc:var(--sky)"><b>${today}</b><span>${t('stToday')}</span></div><div class="stat" style="--sc:var(--late)"><b>${late}</b><span>${t('stLate')}</span></div><div class="stat" style="--sc:var(--ok)"><b>${dn}</b><span>${t('stDone')}</span></div></div>` +
     (all ? `<div class="battery" aria-hidden="true"><i style="width:${w(dn)}%;background:var(--ok)"></i><i style="width:${w(today)}%;background:var(--sky)"></i><i style="width:${w(late)}%;background:var(--late)"></i></div>` : '');
@@ -1353,7 +1318,9 @@ function applyChrome() {
   root.lang = S.settings.ui; root.dir = he ? 'rtl' : 'ltr';
   if (S.settings.theme === 'auto') root.removeAttribute('data-theme'); else root.dataset.theme = S.settings.theme;
   document.title = t('app');
-  $('#capInput').placeholder = t('placeholder'); $('#capInput').setAttribute('aria-label', t('placeholder'));
+  const ph = tab === 'cal' && !query && cur !== todayMs() ? t('addTo', fmtD(cur, { day: 'numeric', month: 'long' })) : t('placeholder');
+  $('#capInput').placeholder = ph; $('#capInput').setAttribute('aria-label', ph);
+  $('#btnNotes').innerHTML = ic('note', 20); $('#btnNotes').setAttribute('aria-label', t('notes'));
   $('#capSend').innerHTML = ic('up', 20); $('#capSend').setAttribute('aria-label', t('send'));
   $('#btnSearch').innerHTML = ic('search', 20); $('#btnSearch').setAttribute('aria-label', t('search'));
   $('#btnSettings').innerHTML = ic('sliders', 20); $('#btnSettings').setAttribute('aria-label', t('settings'));
@@ -1378,8 +1345,8 @@ function render() {
   const lateN = S.items.filter(isLate).length, shopN = S.items.filter((i) => i.type === 'shop' && !i.done).length;
   const tb = (name, icon, badge, soft) => `<button class="tab" data-act="go" data-tab="${name}" ${tab === name && !query ? 'aria-current="page"' : ''}>${ic(icon)}<span>${t(name)}</span>${badge ? `<span class="badge ${soft ? 'soft' : ''}">${badge}</span>` : ''}</button>`;
   $('#hdrExtra').innerHTML = hdrExtra();
-  $('#tabs').innerHTML = tb('today', 'sun') + tb('tasks', 'tasks', lateN) + `<button class="mic" data-act="mic" aria-label="${t('mic')}">${ic('mic', 30)}</button>` + tb('shop', 'cart', shopN, true) + tb('notes', 'note');
-  $('#view').innerHTML = query ? viewSearch() : { today: viewToday, tasks: viewTasks, shop: viewShop, notes: viewNotes }[tab]();
+  $('#tabs').innerHTML = tb('today', 'sun') + tb('cal', 'cal2') + `<button class="mic" data-act="mic" aria-label="${t('mic')}">${ic('mic', 30)}</button>` + tb('tasks', 'tasks', lateN) + tb('shop', 'cart', shopN, true);
+  $('#view').innerHTML = query ? viewSearch() : { today: viewToday, cal: viewCal, tasks: viewAll, shop: viewShop, notes: viewNotes }[tab]();
 }
 
 /* ───────────── toast ───────────── */
@@ -1409,12 +1376,14 @@ function openEdit(id) {
     <label>${t('fText')}<textarea id="eText" dir="auto">${esc(it.text)}</textarea></label>
     <div id="eWhen" ${it.type !== 'task' ? 'hidden' : ''} style="display:flex;flex-direction:column;gap:14px">
       <div class="row"><label>${t('fDate')}<input type="date" id="eDate" value="${dateV}"></label><label>${t('fTime')}<input type="time" id="eTime" value="${timeV}"></label></div>
+      <div class="qd">${[['0', 'today'], ['1', 'tomorrow'], ['7', 'nextWeek'], ['', 'noDateBtn']].map(([d, k]) => `<button type="button" data-act="e-day" data-d="${d}">${t(k)}</button>`).join('')}</div>
       <div class="row"><label>${t('fCat')}${catSel}</label><label>${t('fRep')}${repSel(it.rep)}</label></div>
+      ${G ? `<label class="chk"><input type="checkbox" id="eCal" ${it.cal ? 'checked' : ''}>${ic('cal2', 16)}${t('inGcal')}</label>` : ''}
       ${aiHelpHtml(it)}
     </div>
     <div class="btns">
       <button class="btn primary" data-act="e-save">${ic('check', 18)}${t('save')}</button>
-      ${it.type === 'task' && it.due != null && !CAP ? `<button class="btn" data-act="e-cal">${ic('cal', 18)}${t('toCal')}</button>` : ''}
+      ${it.type === 'task' && it.due != null && !CAP && !G ? `<button class="btn" data-act="e-cal">${ic('cal', 18)}${t('toCal')}</button>` : ''}
       ${it.type === 'note' ? `<button class="btn" data-act="pin" data-id="${it.id}">${ic('pin', 18)}${it.pinned ? t('unpin') : t('pin')}</button>` : ''}
       <button class="btn danger" data-act="e-del" aria-label="${t('del')}">${ic('trash', 18)}</button>
     </div></div>`;
@@ -1528,7 +1497,9 @@ function saveEdit() {
       it.rep = rv === 'm1' ? { u: 'm', n: 1, dom: 1 } : rv === 'mEnd' ? { u: 'm', n: 1, dom: -1 } : rv === 'w2' ? { u: 'w', n: 2 } : rv === 'm' ? { u: 'm', n: 1, dom: dd.getDate() } : { u: rv, n: 1 };
       if (it.rep.dom === 1 || it.rep.dom === -1) { const d = onDom(dd.getFullYear(), dd.getMonth(), it.rep.dom); d.setHours(dd.getHours(), dd.getMinutes(), 0, 0); it.due = +d < +sod(new Date()) ? nextOcc({ rep: it.rep, due: +d }) : +d; }
     }
-  } else { it.due = null; it.hasTime = false; delete it.rep; }
+    const ec = $('#eCal');
+    if (ec) { if (ec.checked && it.due != null) it.cal = true; else delete it.cal; }
+  } else { it.due = null; it.hasTime = false; delete it.rep; delete it.cal; }
   closeSheet(); commit();
 }
 
@@ -1545,11 +1516,8 @@ function openSettings() {
     <div class="privacy">${ic('lock', 18)}<span>${t(G ? 'privacyG' : 'privacy')}</span></div>
     <div>
       ${rowS(t('sNotify'), CAP ? t('sNotifySubNative') : t('sNotifySub'), notifCtl)}
-      ${rowS(t('sAsk'), t('sAskSub'), sw('askWhen'))}
       ${rowS(t('sDay'), t('sDaySub'), sw('dayForAll'))}
       ${rowS(t('sNag'), t('sNagSub'), sel('nag', [['0', t('off')], ['5', t('min', 5)], ['10', t('min', 10)], ['15', t('min', 15)], ['30', t('min', 30)], ['60', t('min', 60)]]))}
-      ${rowS(t('sMorning'), t('sMorningSub'), `<input type="time" data-set="morning" value="${st.morning}">`)}
-      ${rowS(t('sEvening'), t('sEveningSub'), `<input type="time" data-set="evening" value="${st.evening}">`)}
       ${rowS(t('sSpeak'), t('sSpeakSub'), sw('speak'))}
       ${rowS(t('sAuto'), t('sAutoSub'), sw('autoListen'))}
       ${rowS(t('sVoice'), t('sVoiceSub'), sel('voice', [['he-IL', 'עברית'], ['en-US', 'English']]))}
@@ -1566,8 +1534,9 @@ function openSettings() {
 
 /* ───────────── Google (optional) ───────────── */
 // When connected, items are mirrored into Ron's own Google account through his Apps Script web app
-// (apps-script/Code.gs): timed tasks → Calendar; dated tasks → Tasks "My Tasks"; undated → "Inbox";
-// shopping → "Shopping"; notes → the log. Changes made in Google (or by an assistant reading it) flow back.
+// (apps-script/Code.gs): dated tasks → Tasks "My Tasks" (the hour, if any, in the task's notes); undated → "Inbox";
+// shopping → "Shopping"; notes → the log. A task goes into Google Calendar only when Ron asks for it (it.cal),
+// and leaves it when it is done. His calendar is shown in the app. Changes made in Google flow back.
 // The phone keeps working offline: what Google has confirmed is kept in G.mirror, and anything that differs
 // from it is simply sent on the next sync, so nothing is lost while offline.
 const GKEY = 'seder.google';
@@ -1588,9 +1557,9 @@ const nativeSyncSeen = () => { if (CAP && NSederSync) try { NSederSync.clearNoti
 const ymd = (ms) => dayKey(new Date(ms));
 const fromYmd = (s) => { const [y, m, d] = s.split('-').map(Number); return +new Date(y, m - 1, d); };
 function gWire(it) {
-  const task = it.type === 'task' && it.due != null;
+  const task = it.type === 'task' && it.due != null, cal = task && !!it.cal;
   return { id: it.id, type: it.type, text: it.text, done: !!it.done, cat: it.cat || null,
-    date: task && !it.hasTime ? ymd(it.due) : null, at: task && it.hasTime ? new Date(it.due).toISOString() : null };
+    date: task && !(cal && it.hasTime) ? ymd(it.due) : null, at: task && it.hasTime ? new Date(it.due).toISOString() : null, ...(cal ? { cal: true } : {}) };
 }
 const gSig = (it) => JSON.stringify(gWire(it));
 
@@ -1631,8 +1600,8 @@ async function gPush() {
     if (!m.ref || m.ref.k === 'n') { delete G.mirror[id]; continue; }
     ops.push({ op: 'remove', ref: m.ref, text: m.text || '' }); meta.push({ id, del: true });
   }
-  for (let i = 0; i < ops.length; i += 40) {
-    const r = await gCall('batch', { ops: ops.slice(i, i + 40) });
+  for (let i = 0; i < ops.length; i += 25) {
+    const r = await gCall('batch', { v: 4, ops: ops.slice(i, i + 25) });
     r.results.forEach((x, k) => {
       const mt = meta[i + k];
       if (!x.ok || !G) return;
@@ -1661,10 +1630,12 @@ async function gPull() {
       if (m && m.sig !== gSig(it)) return; // a change made here is waiting to go up: it wins
       const before = gSig(it), due0 = it.due;
       it.text = rem.text;
-      if (kind === 'e') { it.due = Date.parse(rem.at); it.hasTime = true; }
+      if (kind === 'e') { if (rem.allDay && rem.date) { it.due = fromYmd(rem.date); it.hasTime = false; } else { it.due = Date.parse(rem.at); it.hasTime = true; } }
       else if (it.type === 'task') {
         if (!rem.date) { it.due = null; it.hasTime = false; }
-        else if (!(it.due != null && !it.hasTime && ymd(it.due) === rem.date)) { it.due = fromYmd(rem.date); it.hasTime = false; }
+        else if (rem.time) { const [hh, mi] = rem.time.split(':').map(Number), d = new Date(fromYmd(rem.date)); d.setHours(hh, mi, 0, 0); it.due = +d; it.hasTime = true; }
+        // Same day and no hour from Google: keep what is here (a backend from before version 4 doesn't know the hour).
+        else if (!(it.due != null && ymd(it.due) === rem.date && (!it.hasTime || rem.time === undefined))) { it.due = fromYmd(rem.date); it.hasTime = false; }
       }
       if (rem.done !== !!it.done) { it.done = rem.done; it.doneAt = rem.done ? Date.now() : null; if (it.done && spawnNext(it)) changed = true; }
       const after = gSig(it);
@@ -1674,9 +1645,10 @@ async function gPull() {
       return;
     }
     if (rem.done) return; // already finished in Google: nothing to remind about
+    const tAt = (x) => { const d = new Date(fromYmd(x.date)); if (x.time) { const [hh, mi] = x.time.split(':').map(Number); d.setHours(hh, mi, 0, 0); } return +d; };
     const n = kind === 'e'
-      ? addItem({ type: 'task', text: rem.text, due: Date.parse(rem.at), hasTime: true, cat: guessCat(rem.text), from: 'google' })
-      : addItem({ type: rem.list === 'shopping' ? 'shop' : 'task', text: rem.text, due: rem.list !== 'shopping' && rem.date ? fromYmd(rem.date) : null, hasTime: false, cat: rem.cat || guessCat(rem.text), from: 'google' });
+      ? addItem({ type: 'task', text: rem.text, due: rem.allDay && rem.date ? fromYmd(rem.date) : Date.parse(rem.at), hasTime: !(rem.allDay && rem.date), cal: true, cat: guessCat(rem.text), from: 'google' })
+      : addItem({ type: rem.list === 'shopping' ? 'shop' : 'task', text: rem.text, due: rem.list !== 'shopping' && rem.date ? tAt(rem) : null, hasTime: rem.list !== 'shopping' && !!(rem.date && rem.time), cat: rem.cat || guessCat(rem.text), from: 'google' });
     n.g = rem.ref; G.mirror[n.id] = { ref: rem.ref, sig: gSig(n), text: n.text }; changed = true;
   };
   r.tasks.forEach((x) => take(x, 't'));
@@ -1691,6 +1663,8 @@ async function gPull() {
     S.items = S.items.filter((x) => x.id !== id); delete G.mirror[id]; changed = true;
   }
   G.agenda = (r.agenda || []).filter((a) => !a.seder);
+  G.awin = r.agendaWindow ? { from: Date.parse(r.agendaWindow.from), to: Date.parse(r.agendaWindow.to) } : null;
+  agX.clear();
   if (Array.isArray(r.codex)) G.codex = Object.fromEntries(r.codex.map((j) => [j.id, j]));
   if (changed) { save(); schedule(); }
   render();
@@ -1724,12 +1698,6 @@ function googleRow(rowS) {
   const sub = G.err ? t('gErrSub', G.err) : t('gOnSub', G.last ? t('gLast', gAgo(G.last)) : t('gNever'));
   return rowS(t('gTitle'), sub, '') + `<div class="btns"><button class="btn" data-act="g-sync">${t('gSyncNow')}</button><button class="btn" data-act="g-off">${t('gDisconnect')}</button></div>`;
 }
-function agendaHtml() {
-  if (!G || !G.agenda || !G.agenda.length) return '';
-  const dk = dayKey(), rows = G.agenda.filter((a) => ymd(Date.parse(a.start)) === dk || (a.allDay && ymd(Date.parse(a.start)) <= dk && ymd(Date.parse(a.end) - 1) >= dk));
-  if (!rows.length) return '';
-  return `<section class="grp"><h2>${esc(t('gAgenda'))} <span class="n">${rows.length}</span></h2><ul class="list">${rows.map((a) => `<li class="item agenda"><span class="check" aria-hidden="true">${ic('cal', 18)}</span><div class="body"><span class="txt" dir="auto">${esc(a.text)}</span>${a.allDay ? '' : `<span class="meta"><span class="due">${ic('clock', 14)}${esc(hhmm(new Date(a.start)))}</span></span>`}</div></li>`).join('')}</ul></section>`;
-}
 window.addEventListener('online', () => gKick(500));
 setInterval(() => { if (document.visibilityState === 'visible') gKick(0); }, 5 * 60000);
 
@@ -1745,19 +1713,19 @@ document.addEventListener('click', (e) => {
     case 'toggle': if (it) setDone(it, !it.done); break;
     case 'edit': if (it) openEdit(id); break;
     case 'pin': if (it) { it.pinned = !it.pinned; commit(); if (sheet.open && editId) openEdit(editId); } break;
-    case 'example': handle(b.textContent, false); break;
     case 'cat': catFilter = b.dataset.cat; render(); break;
-    case 'view': tview = b.dataset.v; S.meta.tview = tview; if (tview !== 'all') cur = todayMs(); save(); render(); window.scrollTo(0, 0); break;
+    case 'view': tview = b.dataset.v; S.meta.tview = tview; save(); render(); window.scrollTo(0, 0); break;
     case 'nav': navMove(+b.dataset.dir); break;
     case 'nav-today': cur = todayMs(); render(); break;
     case 'pickday': cur = +b.dataset.day; if (b.dataset.to) { tview = b.dataset.to; S.meta.tview = tview; save(); window.scrollTo(0, 0); } render(); break;
     case 'groupby': groupBy = b.dataset.k; S.meta.groupBy = groupBy; save(); render(); break;
-    case 'tri-today': if (it) postpone(it, 0); break;
-    case 'tri-tomorrow': if (it) postpone(it, 1); break;
-    case 'tri-drop': if (it) { const keep = S.items.slice(); removeIds([it.id]); commit(); afterTriage(); toast(t('deleted'), [[t('undo'), () => { S.items = keep; commit(); }]]); } break;
-    case 'brief-read': { const arr = leftoverToday(); say(arr.length ? t('sayToday', arr.length, arr.slice(0, 8).map((i) => i.text + (i.hasTime ? ` ${t('at')}${hhmm(new Date(i.due))}` : '')).join(', ')) : t('sayNothing'), { force: true }); break; }
-    case 'brief-ok': S.meta.briefed = dayKey(); save(); render(); break;
-    case 'review-ok': S.meta.reviewed = dayKey(); S.meta.reviewPending = false; save(); render(); break;
+    case 'late-today': {
+      const tod = todayMs(), keep = JSON.stringify(S.items), late = openTasks((i) => i.due != null && +sod(i.due) < tod);
+      for (const x of late) { x.due = tod; x.hasTime = false; resetRing(x); }
+      if (late.length) { commit(); toast(t('moved', t('today')), [[t('undo'), () => { S.items = JSON.parse(keep); commit(); }]]); }
+      break;
+    }
+    case 'e-day': { const v = b.dataset.d; $('#eDate').value = v === '' ? '' : dayKey(addDays(new Date(), +v)); if (v === '') $('#eTime').value = ''; break; }
     case 'toggle-done': showDone = !showDone; render(); break;
     case 'clear-done': { const ids = S.items.filter((i) => i.type === 'task' && i.done).map((i) => i.id); const keep = S.items.slice(); removeIds(ids); commit(); toast(t('deleted'), [[t('undo'), () => { S.items = keep; commit(); }]]); break; }
     case 'clear-bought': { const ids = S.items.filter((i) => i.type === 'shop' && i.done).map((i) => i.id); const keep = S.items.slice(); removeIds(ids); commit(); toast(t('deleted'), [[t('undo'), () => { S.items = keep; commit(); }]]); break; }
