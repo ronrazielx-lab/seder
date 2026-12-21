@@ -72,5 +72,7 @@ calendar with an alert.
 
 The mic and install-to-home-screen need HTTPS (or localhost). Icons: `make-icons.ps1`.
 
-To publish a change: bump `VERSION` in `sw.js`, commit, `git push`. Pages updates in a minute or two; an installed
+To publish a change: `python release.py` (next build number, `version.json` with the checksum), commit, `git push`.
+The Android app then updates itself: it checks `version.json`, downloads `index.html`, verifies the checksum and
+switches to it in the background, keeping all data. A new APK is needed only when the Android shell itself changes. Pages updates in a minute or two; an installed
 app picks it up the next time it is opened online.
