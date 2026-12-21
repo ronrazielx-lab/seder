@@ -369,6 +369,7 @@ const STR = {
     vDay: 'יום', vWeek: 'שבוע', vMonth: 'חודש', prev: 'הקודם', next: 'הבא', schedule: 'לו״ז', anytime: 'במהלך היום', freeDay: 'פנוי',
     dayClear: 'אין כלום ביום הזה.', openDay: 'לתצוגת היום', byTime: 'לפי זמן', byArea: 'לפי תחום', noArea: 'בלי תחום', stToday: 'להיום', stLate: 'באיחור', stDone: 'בוצעו',
     privacyG: 'מחובר ל-Google: משימות וקניות נשמרות גם ב-Google Tasks שלך, והיומן שלך מוצג כאן. ליומן נכנס רק מה שתבחרו. הכל דרך סקריפט שרץ בחשבון שלך בלבד.', sNotifySubNative: 'תזכורות ונדנודים מצלצלים גם כשהאפליקציה סגורה.',
+    sVer: (n) => `גרסה ${n}`, sVerSub: 'האפליקציה מתעדכנת לבד, בלי להתקין מחדש. המשימות נשארות.', upCheck: 'בדיקת עדכון', upNone: 'זו הגרסה הכי חדשה', upGo: 'מעדכן…',
     cal: 'יומן', inGcal: 'להכניס גם ליומן Google', nextWeek: 'שבוע הבא', noDateBtn: 'בלי תאריך', allToday: 'הכל להיום', until: 'עד', addTo: (x) => `להוסיף ל-${x}…`
   },
   en: {
@@ -416,6 +417,7 @@ const STR = {
     vDay: 'Day', vWeek: 'Week', vMonth: 'Month', prev: 'Previous', next: 'Next', schedule: 'Schedule', anytime: 'Any time', freeDay: 'Free',
     dayClear: 'Nothing on this day.', openDay: 'Open the day', byTime: 'By time', byArea: 'By area', noArea: 'No area', stToday: 'Today', stLate: 'Overdue', stDone: 'Done',
     privacyG: 'Connected to Google: tasks and shopping are also kept in your Google Tasks, and your calendar is shown here. Only what you choose goes into the calendar. All through a script that runs only in your own account.', sNotifySubNative: 'Reminders and nags ring even when the app is closed.',
+    sVer: (n) => `Version ${n}`, sVerSub: 'The app updates itself, with no reinstall. Your tasks stay.', upCheck: 'Check for update', upNone: 'This is the newest version', upGo: 'Updating…',
     cal: 'Calendar', inGcal: 'Also put it in Google Calendar', nextWeek: 'Next week', noDateBtn: 'No date', allToday: 'All to today', until: 'until', addTo: (x) => `Add to ${x}…`
   }
 };
@@ -896,6 +898,61 @@ const CAP = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.C
 const plug = (n) => (CAP ? window.Capacitor.registerPlugin(n) : null);
 const NSpeech = plug('SpeechRecognition'), NTTS = plug('TextToSpeech'), NNotif = plug('LocalNotifications'), NFs = plug('Filesystem'), NShare = plug('Share'), NSederShare = plug('SederShare'), NSederSync = plug('SederSync');
 let nPerm = 'prompt';
+
+/* ───────────── updates without reinstalling (Android app) ───────────── */
+// The Android app carries its own copy of this page. When the site has a newer one, the app downloads it, checks it
+// against the published checksum, and switches to it the next time the app is in the background (or when asked in
+// Settings). Same app, same storage: tasks and settings stay. Only a change to the Android shell itself needs an APK.
+const BUILD = 9;
+const SITE = 'https://ronrazielx-lab.github.io/seder/';
+const NWebView = plug('WebView');
+let upReady = null, upLast = 0, upBusy = false;
+const upTry = () => { try { return JSON.parse(localStorage.getItem('seder.up.try')); } catch (e) { return null; } };
+async function upBoot() {
+  if (!CAP || !NWebView) return;
+  // A copy that was switched to twice and never came up is skipped from then on.
+  const tr = upTry();
+  if (tr && tr.v !== BUILD && tr.n >= 2) localStorage.setItem('seder.up.bad', String(tr.v));
+  if (tr && (tr.v === BUILD || tr.n >= 2)) localStorage.removeItem('seder.up.try');
+  try {
+    const live = /\/live\/(\d+)\/?$/.exec(String((await NWebView.getServerBasePath()).path || ''));
+    if (live) await NWebView.persistServerBasePath(); // this copy came up: keep using it after a restart
+    await upClean(live ? live[1] : '');
+  } catch (e) {}
+  upCheck();
+}
+async function upClean(keep) {
+  try {
+    const r = await NFs.readdir({ path: 'live', directory: 'DATA' });
+    for (const f of r.files || []) { const n = String(f.name || f); if (n !== String(keep)) await NFs.rmdir({ path: `live/${n}`, directory: 'DATA', recursive: true }); }
+  } catch (e) {}
+}
+async function upCheck(force) {
+  if (!CAP || !NWebView || upBusy || upReady || navigator.onLine === false || (!force && Date.now() - upLast < 36e5)) return;
+  upBusy = true; upLast = Date.now();
+  try {
+    const info = await (await fetch(`${SITE}version.json?t=${Date.now()}`, { cache: 'no-store' })).json(), v = +info.v;
+    if (!(v > BUILD) || v === +localStorage.getItem('seder.up.bad')) return;
+    const html = await (await fetch(`${SITE}index.html?v=${v}`, { cache: 'no-store' })).text();
+    const sum = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(html)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    const at = html.indexOf('<script>');
+    if (sum !== info.sha256 || at < 0 || !html.includes(`const BUILD = ${v};`)) return;
+    const dir = `live/${v}`, put = (name, data) => NFs.writeFile({ path: `${dir}/${name}`, data, directory: 'DATA', encoding: 'utf8', recursive: true });
+    await put('capacitor.js', await (await fetch('capacitor.js')).text());
+    await put('index.html', html.slice(0, at) + '<script src="capacitor.js"><\/script>\n' + html.slice(at));
+    const uri = (await NFs.getUri({ path: dir, directory: 'DATA' })).uri;
+    upReady = { v, path: decodeURIComponent(uri.replace(/^file:\/\//, '')) };
+    if (document.visibilityState !== 'visible') upApply();
+  } catch (e) { /* offline, or the site is mid-publish: try again later */ } finally { upBusy = false; }
+}
+function upApply() {
+  if (!upReady) return;
+  const tr = upTry();
+  localStorage.setItem('seder.up.try', JSON.stringify({ v: upReady.v, n: tr && tr.v === upReady.v ? tr.n + 1 : 1 }));
+  const p = upReady.path; upReady = null;
+  NWebView.setServerBasePath({ path: p }).catch(() => {});
+}
+
 const nid = (id, k) => { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) | 0; return (Math.abs(h) % 100000000) * 10 + 100 + k; };
 const NICON = { smallIcon: 'ic_stat_seder', iconColor: '#2E7D6B' };
 async function nativeInit() {
@@ -1526,6 +1583,7 @@ function openSettings() {
       ${googleRow(rowS)}
       ${rowS(t('sAi'), t('sAiSub'), aiOn() ? `<span class="tag">${t('aiOn')}</span>` : '')}
       <div class="btns"><input id="sAiKey" type="password" autocomplete="off" dir="ltr" placeholder="${esc(t('sAiPh'))}" value="${S.settings.aiKey ? '••••••••' : ''}"></div>
+      ${rowS(t('sVer', BUILD), CAP ? t('sVerSub') : '', CAP ? `<button class="linkbtn" data-act="up-now">${t('upCheck')}</button>` : '')}
       ${rowS(t('sBackup'), t('sBackupSub', S.items.length), '')}
       <div class="btns"><button class="btn" data-act="export">${t('exp')}</button><button class="btn" data-act="import">${t('imp')}</button><button class="btn danger" data-act="wipe">${t('wipe')}</button></div>
     </div></div>`;
@@ -1743,6 +1801,7 @@ document.addEventListener('click', (e) => {
     case 'e-del': { const x = byId(editId); if (!x) break; const keep = S.items.slice(); removeIds([x.id]); closeSheet(); commit(); toast(t('deleted'), [[t('undo'), () => { S.items = keep; commit(); }]]); break; }
     case 'toggle-set': { const k = b.dataset.key; S.settings[k] = !S.settings[k]; save(); b.setAttribute('aria-checked', S.settings[k]); break; }
     case 'notify': if (CAP) NNotif.requestPermissions().then((p) => { nPerm = p.display; openSettings(); scheduleNative(); }).catch(() => {}); else Notification.requestPermission().then(() => openSettings()); break;
+    case 'up-now': toast(t('thinking')); upCheck(true).then(() => { if (upReady) { toast(t('upGo')); setTimeout(upApply, 700); } else toast(t('upNone')); }); break;
     case 'export': exportAll(); break;
     case 'import': $('#importFile').click(); break;
     case 'wipe': if (confirm(t('wipeQ'))) { const had = !!G; if (had) { G = null; gSave(); } S.items = []; commit(); closeSheet(); toast(t(had ? 'gWipeKeep' : 'wiped')); } break;
@@ -1763,7 +1822,7 @@ const capInput = $('#capInput');
 capInput.addEventListener('input', () => { $('#capSend').disabled = !capInput.value.trim(); });
 $('#capForm').addEventListener('submit', (e) => { e.preventDefault(); const v = capInput.value; capInput.value = ''; $('#capSend').disabled = true; handle(v, false); });
 $('#searchInput').addEventListener('input', (e) => { query = e.target.value.trim(); render(); });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { S = load(); G = gLoad(); schedule(); render(); gKick(300); nativeSyncSeen(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { S = load(); G = gLoad(); schedule(); render(); gKick(300); nativeSyncSeen(); upCheck(); } else if (!sheet.open && !rec) upApply(); });
 setInterval(() => { if (document.visibilityState === 'visible' && !sheet.open) render(); }, 60000);
 if (window.speechSynthesis) speechSynthesis.getVoices();
 if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (e) => { const d = e.data || {}; if (d.act && d.id) doAct(d.act, d.id); });
@@ -1775,7 +1834,7 @@ if (!S.meta.cats2) {
   for (const i of S.items) if (i.type === 'task' && (!i.cat || i.cat === 'family')) { const g = guessCat(i.text); if (g === 'neil' || g === 'bday') i.cat = g; }
   S.meta.cats2 = 1; save();
 }
-schedule(); render(); nativeInit();
+schedule(); render(); nativeInit(); upBoot();
 {
   const qp = new URLSearchParams(location.search);
   if (qp.get('act') && qp.get('id')) doAct(qp.get('act'), qp.get('id'));
