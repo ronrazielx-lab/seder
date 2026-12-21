@@ -1,5 +1,5 @@
 /* מייק (Mike) — service worker: offline app shell. Nothing here talks to any server but this site. */
-const VERSION = 'seder-v9';
+const VERSION = 'seder-v10';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
