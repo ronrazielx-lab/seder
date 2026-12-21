@@ -6,9 +6,12 @@
  * anywhere else.
  *
  * Where things go:
- *   task with a time        → Calendar event (default calendar), tagged seder=<item id>
- *   task with a date only   → Google Tasks, default list ("My Tasks"), due that day
+ *   task with a date        → Google Tasks, default list ("My Tasks"), due that day; an hour, if it has one, is kept
+ *                             as a "⏰ 17:30" line in the task's notes (Google Tasks itself keeps only the day)
  *   task without a date     → Google Tasks, list "Inbox"
+ *   task marked "calendar"  → a Calendar event instead (default calendar), tagged seder=<item id>. Nothing goes
+ *                             into the calendar unless Ron asked for it, and a finished one is removed from it.
+ *   the calendar itself     → read and sent to the app (about five months around today), so it shows inside Mike
  *   shopping item           → Google Tasks, list "Shopping"
  *   note                    → a row in the log
  *   everything that happens → a row in the log spreadsheet "Mike log" (Drive)
@@ -21,7 +24,7 @@
  * shared secret to the execution log. Then Deploy → Web app, execute as me, access: anyone.
  */
 
-const VERSION = 3;
+const VERSION = 4;
 const TZ = Session.getScriptTimeZone();
 const LIST_TITLES = { inbox: 'Inbox', shopping: 'Shopping' };
 const LOG_TITLE = 'Mike log';
@@ -29,6 +32,8 @@ const DONE_MARK = '✓ ';
 const EVENT_MINUTES = 30;
 const EVENT_WINDOW_DAYS = { back: 3, ahead: 60 };
 const KEEP_DONE_DAYS = 7;
+const AGENDA_DAYS = { back: 35, ahead: 120, maxAsk: 70 };
+const TIME_LINE = /^⏰ (\d{1,2}:\d{2})\s*$/;
 
 const props = () => PropertiesService.getScriptProperties();
 
@@ -76,8 +81,8 @@ function safeEqual(a, b) {
 const API = {
   ping: () => ({ v: VERSION, tz: TZ }),
 
-  /** Create or update one item. data: {item, ref?}. Returns {ref}. Idempotent for the same item state. */
-  put: (d) => ({ ref: putItem(d.item, d.ref || null) }),
+  /** Create or update one item. data: {item, ref?, v?}. Returns {ref}. Idempotent for the same item state. */
+  put: (d) => ({ ref: putItem(d.item, d.ref || null, !(d.v >= 4)) }),
 
   /** Delete what a ref points at. data: {ref, text?} */
   remove: (d) => {
@@ -90,7 +95,7 @@ const API = {
   batch: (d) => ({
     results: (d.ops || []).map((o) => {
       try {
-        if (o.op === 'put') return { ok: true, ref: putItem(o.item, o.ref || null) };
+        if (o.op === 'put') return { ok: true, ref: putItem(o.item, o.ref || null, !(d.v >= 4)) };
         if (o.op === 'remove') { removeRef(o.ref); if (o.text) log('seder', 'deleted', o.text, ''); return { ok: true }; }
         return { ok: false, error: 'unknown-op' };
       } catch (err) {
@@ -99,8 +104,15 @@ const API = {
     }),
   }),
 
-  /** Everything Seder mirrors, plus today's and tomorrow's calendar for display. */
+  /** Everything Mike mirrors, plus the calendar around today for display. */
   sync: () => pull(),
+
+  /** The calendar for another stretch of days (when paging far in the app). data: {from, to} as ISO. */
+  agenda: (d) => {
+    const from = new Date(d.from), to = new Date(Math.min(new Date(d.to).getTime(), from.getTime() + AGENDA_DAYS.maxAsk * 864e5));
+    if (isNaN(from) || isNaN(to) || to <= from) throw new Error('bad range');
+    return { agenda: agenda(from, to) };
+  },
 
   /** Run the Gmail scan now. data: {dry?:true}. Returns counts only, never email text. */
   gmail: (d) => gmailScan(!!d.dry),
@@ -117,6 +129,9 @@ const API = {
   /** For the PC runner: the result. data: {id, summary?, error?, files?:[{name, mime, b64}]}. Returns {link}. */
   codexDone: (d) => ({ link: codexDone(d) }),
 
+  /** Remove the open tasks the retired WhatsApp reader added. data: {dry?:true}. Returns counts only. */
+  waUndo: (d) => waUndo(!!d.dry),
+
   /** Append a row to the log. data: {source, kind, text, status?} */
   log: (d) => {
     log(String(d.source || 'other'), String(d.kind || 'note'), String(d.text || ''), String(d.status || ''));
@@ -127,12 +142,20 @@ const API = {
 // ---------------------------------------------------------------- items
 
 /**
- * item: {id, type:'task'|'shop'|'note', text, done, date:'YYYY-MM-DD'|null, at:ISO|null}
- * ref:  {k:'t', l:<listId>, id} | {k:'e', id} | {k:'n'}
+ * item: {id, type:'task'|'shop'|'note', text, done, date:'YYYY-MM-DD'|null, at:ISO|null, cal?:true}
+ * ref:  {k:'t', l:<listId>, id, tm?:1} | {k:'e', id} | {k:'n'} | null
+ * legacy: the request came from an app older than version 4, where every task with an hour was a Calendar event.
  */
-function putItem(item, ref) {
+function putItem(item, ref, legacy) {
   if (!item || !item.text) throw new Error('missing item');
-  const want = targetOf(item);
+  // A finished thing leaves the calendar.
+  if (item.done && ref && ref.k === 'e') {
+    removeRef(ref);
+    log('seder', 'done', item.text, '');
+    return null;
+  }
+  const want = targetOf(item, legacy);
+  if (item.done && want.k === 'e') return ref && ref.k === 't' ? putTask(item, ref.l, ref) : null;
   if (ref && !sameTarget(ref, want)) {
     try { removeRef(ref); } catch (err) { /* already gone */ }
     ref = null;
@@ -142,14 +165,14 @@ function putItem(item, ref) {
     return { k: 'n' };
   }
   if (want.k === 'e') return putEvent(item, ref);
-  return putTask(item, want.l, ref);
+  return putTask(item, want.l, ref, !legacy);
 }
 
-function targetOf(item) {
+function targetOf(item, legacy) {
   if (item.type === 'note') return { k: 'n' };
   if (item.type === 'shop') return { k: 't', l: listId('shopping') };
-  if (item.at) return { k: 'e' };
-  if (item.date) return { k: 't', l: defaultListId() };
+  if (legacy ? item.at : (item.cal && (item.at || item.date))) return { k: 'e' };
+  if (item.date || item.at) return { k: 't', l: defaultListId() };
   return { k: 't', l: listId('inbox') };
 }
 
@@ -163,49 +186,80 @@ function normList(id) {
   return id === '@default' ? defaultListId() : id;
 }
 
-function putTask(item, list, ref) {
+/** withTime: keep the task's hour in its notes (the app sent this item knowing about hours). */
+function putTask(item, list, ref, withTime) {
+  const date = item.date || (item.at ? Utilities.formatDate(new Date(item.at), TZ, 'yyyy-MM-dd') : null);
+  const time = withTime && item.at ? Utilities.formatDate(new Date(item.at), TZ, 'HH:mm') : null;
   const body = {
     title: item.text,
-    due: item.date ? item.date + 'T00:00:00.000Z' : null,
+    due: date ? date + 'T00:00:00.000Z' : null,
     status: item.done ? 'completed' : 'needsAction',
   };
   if (!item.done) body.completed = null;
   if (ref) {
     try {
+      if (withTime && (time || ref.tm)) {
+        const cur = Tasks.Tasks.get(ref.l, ref.id), notes = notesWithTime(cur.notes, time);
+        if (notes !== (cur.notes || '')) body.notes = notes;
+      }
       Tasks.Tasks.patch(body, ref.l, ref.id);
       if (item.done) log('seder', 'done', item.text, '');
-      return { k: 't', l: ref.l, id: ref.id };
+      return taskRef(ref.l, ref.id, time);
     } catch (err) {
       if (!isNotFound(err)) throw err;
       // Deleted in Google meanwhile: create it again below.
     }
   }
-  // The area goes into the notes once, as #tag; later edits leave the notes alone (Ron may write there).
-  const notes = [item.cat ? '#' + item.cat : '', item.note || ''].filter(Boolean).join('\n');
+  // The hour and the area go into the notes; later edits leave the rest of the notes alone (Ron may write there).
+  const notes = [time ? '⏰ ' + time : '', item.cat ? '#' + item.cat : '', item.note || ''].filter(Boolean).join('\n');
   if (notes) body.notes = notes;
   const t = Tasks.Tasks.insert(body, list);
-  log('seder', item.type === 'shop' ? 'shopping' : 'task', item.text, item.date || '');
-  return { k: 't', l: list, id: t.id };
+  log('seder', item.type === 'shop' ? 'shopping' : 'task', item.text, date || '');
+  return taskRef(list, t.id, time);
 }
 
+function taskRef(list, id, time) {
+  const ref = { k: 't', l: list, id: id };
+  if (time) ref.tm = 1;
+  return ref;
+}
+
+function notesWithTime(notes, time) {
+  const rest = String(notes || '').split('\n').filter((l) => !TIME_LINE.test(l)).join('\n');
+  return [time ? '⏰ ' + time : '', rest].filter(Boolean).join('\n');
+}
+
+function timeFromNotes(notes) {
+  const hit = String(notes || '').split('\n').map((l) => TIME_LINE.exec(l)).filter(Boolean)[0];
+  if (!hit) return null;
+  const p = hit[1].split(':');
+  return (p[0].length < 2 ? '0' : '') + p[0] + ':' + p[1];
+}
+
+/** A Calendar event Ron asked for: all day when it has only a date, otherwise EVENT_MINUTES long. Mike does the reminding. */
 function putEvent(item, ref) {
   const cal = CalendarApp.getDefaultCalendar();
-  const start = new Date(item.at);
-  const end = new Date(start.getTime() + EVENT_MINUTES * 60000);
-  const title = (item.done ? DONE_MARK : '') + item.text;
+  const allDay = !item.at;
+  const start = allDay ? ymdDate(item.date) : new Date(item.at);
+  const end = allDay ? null : new Date(start.getTime() + EVENT_MINUTES * 60000);
   let ev = ref ? cal.getEventById(ref.id) : null;
   if (ev) {
-    if (ev.getTitle() !== title) ev.setTitle(title);
-    if (ev.getStartTime().getTime() !== start.getTime()) ev.setTime(start, end);
-    if (item.done && ref.done !== true) log('seder', 'done', item.text, '');
-    return { k: 'e', id: ev.getId(), done: !!item.done };
+    if (ev.getTitle() !== item.text) ev.setTitle(item.text);
+    if (allDay) {
+      if (!ev.isAllDayEvent() || Utilities.formatDate(ev.getAllDayStartDate(), TZ, 'yyyy-MM-dd') !== item.date) ev.setAllDayDate(start);
+    } else if (ev.isAllDayEvent() || ev.getStartTime().getTime() !== start.getTime()) ev.setTime(start, end);
+    return { k: 'e', id: ev.getId() };
   }
-  ev = cal.createEvent(title, start, end);
+  ev = allDay ? cal.createAllDayEvent(item.text, start) : cal.createEvent(item.text, start, end);
   ev.setTag('seder', String(item.id || ''));
   ev.removeAllReminders();
-  ev.addPopupReminder(0);
-  log('seder', 'event', item.text, Utilities.formatDate(start, TZ, 'yyyy-MM-dd HH:mm'));
-  return { k: 'e', id: ev.getId(), done: !!item.done };
+  log('seder', 'event', item.text, allDay ? item.date : Utilities.formatDate(start, TZ, 'yyyy-MM-dd HH:mm'));
+  return { k: 'e', id: ev.getId() };
+}
+
+function ymdDate(s) {
+  const p = String(s).split('-').map(Number);
+  return new Date(p[0], p[1] - 1, p[2]);
 }
 
 function removeRef(ref) {
@@ -236,10 +290,11 @@ function pull() {
       const done = t.status === 'completed';
       if (done && (!t.completed || Date.parse(t.completed) < doneSince)) return;
       tasks.push({
-        ref: { k: 't', l: lists[name], id: t.id },
+        ref: taskRef(lists[name], t.id, timeFromNotes(t.notes)),
         list: name,
         text: t.title,
         date: t.due ? t.due.slice(0, 10) : null,
+        time: timeFromNotes(t.notes),
         done: done,
         updated: t.updated || null,
         cat: catFromNotes(t.notes),
@@ -247,42 +302,68 @@ function pull() {
     });
   });
 
+  // Mike's own events: the ones Ron asked to have in the calendar. Finished ones from before version 4 ("✓ …") leave it.
   const cal = CalendarApp.getDefaultCalendar();
-  const from = new Date(now.getTime() - EVENT_WINDOW_DAYS.back * 864e5);
+  const first = !props().getProperty('CLEAN4');
+  const from = new Date(now.getTime() - (first ? 90 : EVENT_WINDOW_DAYS.back) * 864e5);
   const to = new Date(now.getTime() + EVENT_WINDOW_DAYS.ahead * 864e5);
   const events = [];
   cal.getEvents(from, to).forEach((ev) => {
     const sid = ev.getTag('seder');
     if (sid === null || sid === undefined) return;
     const title = ev.getTitle();
-    const done = title.indexOf(DONE_MARK) === 0;
+    if (title.indexOf(DONE_MARK) === 0) { ev.deleteEvent(); return; }
+    const allDay = ev.isAllDayEvent();
     events.push({
-      ref: { k: 'e', id: ev.getId(), done: done },
+      ref: { k: 'e', id: ev.getId() },
       sid: sid,
-      text: done ? title.slice(DONE_MARK.length) : title,
+      text: title,
       at: ev.getStartTime().toISOString(),
-      done: done,
+      allDay: allDay,
+      date: allDay ? Utilities.formatDate(ev.getAllDayStartDate(), TZ, 'yyyy-MM-dd') : null,
+      done: false,
       updated: ev.getLastUpdated().toISOString(),
     });
   });
+  if (first) props().setProperty('CLEAN4', '1');
 
   const dayStart = new Date(Utilities.formatDate(now, TZ, "yyyy-MM-dd'T'00:00:00") + offsetOf(now));
-  const dayEnd = new Date(dayStart.getTime() + 2 * 864e5);
-  const agenda = cal.getEvents(dayStart, dayEnd).map((ev) => ({
-    text: ev.getTitle(),
-    start: ev.getStartTime().toISOString(),
-    end: ev.getEndTime().toISOString(),
-    allDay: ev.isAllDayEvent(),
-    seder: ev.getTag('seder') !== null && ev.getTag('seder') !== undefined,
-  }));
+  const aFrom = new Date(dayStart.getTime() - AGENDA_DAYS.back * 864e5);
+  const aTo = new Date(dayStart.getTime() + AGENDA_DAYS.ahead * 864e5);
 
   return {
-    window: { from: from.toISOString(), to: to.toISOString() },
+    window: { from: new Date(now.getTime() - EVENT_WINDOW_DAYS.back * 864e5).toISOString(), to: to.toISOString() },
     tasks: tasks,
     events: events,
-    agenda: agenda,
+    agenda: agenda(aFrom, aTo),
+    agendaWindow: { from: aFrom.toISOString(), to: aTo.toISOString() },
     codex: codexAll().map((j) => ({ id: j.id, state: j.state, link: j.link || null, summary: j.summary || null, error: j.error || null })),
   };
+}
+
+/** Ron's calendar between two moments, from every calendar he keeps ticked in Google Calendar. Mike's own events are left out (they are tasks in the app). */
+function agenda(from, to) {
+  const out = [];
+  let cals = CalendarApp.getAllCalendars().filter((c) => c.isSelected() && !c.isHidden());
+  if (!cals.length) cals = [CalendarApp.getDefaultCalendar()];
+  const mainId = CalendarApp.getDefaultCalendar().getId();
+  cals.forEach((c) => {
+    const color = c.getColor(), main = c.getId() === mainId;
+    let evs = [];
+    try { evs = c.getEvents(from, to); } catch (err) { return; }
+    evs.forEach((ev) => {
+      if (main) {
+        const sid = ev.getTag('seder');
+        if (sid !== null && sid !== undefined) return;
+      }
+      const o = { text: ev.getTitle() || '', start: ev.getStartTime().toISOString(), end: ev.getEndTime().toISOString(), allDay: ev.isAllDayEvent(), c: color };
+      const where = ev.getLocation();
+      if (where) o.loc = String(where).slice(0, 60);
+      out.push(o);
+    });
+  });
+  out.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
+  return out;
 }
 
 function offsetOf(d) {
@@ -520,6 +601,39 @@ function decodeEntities(s) {
 function installGmailTrigger() {
   const has = ScriptApp.getProjectTriggers().some((t) => t.getHandlerFunction() === 'gmailDaily');
   if (!has) ScriptApp.newTrigger('gmailDaily').timeBased().atHour(GMAIL.hour).everyDays(1).inTimezone(TZ).create();
+}
+
+// ---------------------------------------------------------------- WhatsApp reader (retired)
+
+/**
+ * The PC's WhatsApp reader is gone. This removes the tasks it added that are still open.
+ * It finds them in the log: each reader run wrote "N added" right after the N rows of what it added.
+ * A task Ron already finished or reworded is left alone. Returns counts only.
+ */
+function waUndo(dry) {
+  const rows = logSheet().getDataRange().getValues();
+  const titles = { 'סדר: לחבר מחדש את קורא הוואטסאפ במחשב (link)': true };
+  let runs = 0;
+  rows.forEach((r, i) => {
+    if (r[1] !== 'whatsapp' || r[2] !== 'run') return;
+    runs++;
+    let n = parseInt(r[3], 10) || 0;
+    for (let k = i - 1; k > 0 && k >= i - n - 6 && n > 0; k--) {
+      if (rows[k][1] === 'seder' && (rows[k][2] === 'task' || rows[k][2] === 'shopping')) { titles[String(rows[k][3])] = true; n--; }
+    }
+  });
+  const out = { runs: runs, found: 0, removed: 0, dry: dry };
+  [defaultListId(), listId('inbox'), listId('shopping')].forEach((list) => {
+    listAll(list).forEach((t) => {
+      if (t.deleted || t.status === 'completed' || !titles[t.title]) return;
+      out.found++;
+      if (dry) return;
+      Tasks.Tasks.remove(list, t.id);
+      out.removed++;
+    });
+  });
+  if (!dry) log('whatsapp', 'undo', out.removed + ' tasks removed', '');
+  return out;
 }
 
 // ---------------------------------------------------------------- Codex jobs
