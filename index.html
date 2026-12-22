@@ -369,7 +369,7 @@ const STR = {
     vDay: 'יום', vWeek: 'שבוע', vMonth: 'חודש', prev: 'הקודם', next: 'הבא', schedule: 'לו״ז', anytime: 'במהלך היום', freeDay: 'פנוי',
     dayClear: 'אין כלום ביום הזה.', openDay: 'לתצוגת היום', byTime: 'לפי זמן', byArea: 'לפי תחום', noArea: 'בלי תחום', stToday: 'להיום', stLate: 'באיחור', stDone: 'בוצעו',
     privacyG: 'מחובר ל-Google: משימות וקניות נשמרות גם ב-Google Tasks שלך, והיומן שלך מוצג כאן. ליומן נכנס רק מה שתבחרו. הכל דרך סקריפט שרץ בחשבון שלך בלבד.', sNotifySubNative: 'תזכורות ונדנודים מצלצלים גם כשהאפליקציה סגורה.',
-    sVer: (n) => `גרסה ${n}`, sVerSub: 'האפליקציה מתעדכנת לבד, בלי להתקין מחדש. המשימות נשארות.', upCheck: 'בדיקת עדכון', upNone: 'זו הגרסה הכי חדשה', upGo: 'מעדכן…',
+    sVer: (n) => `גרסה ${n}`, sVerSub: 'האפליקציה מתעדכנת לבד, בלי להתקין מחדש. המשימות נשארות.', upCheck: 'בדיקת עדכון', upNone: 'זו הגרסה הכי חדשה ✓', upGo: 'מעדכן…', upBusy: 'בודק…', upErr: 'אין חיבור, נסו שוב',
     cal: 'יומן', inGcal: 'להכניס גם ליומן Google', nextWeek: 'שבוע הבא', noDateBtn: 'בלי תאריך', allToday: 'הכל להיום', until: 'עד', addTo: (x) => `להוסיף ל-${x}…`
   },
   en: {
@@ -417,7 +417,7 @@ const STR = {
     vDay: 'Day', vWeek: 'Week', vMonth: 'Month', prev: 'Previous', next: 'Next', schedule: 'Schedule', anytime: 'Any time', freeDay: 'Free',
     dayClear: 'Nothing on this day.', openDay: 'Open the day', byTime: 'By time', byArea: 'By area', noArea: 'No area', stToday: 'Today', stLate: 'Overdue', stDone: 'Done',
     privacyG: 'Connected to Google: tasks and shopping are also kept in your Google Tasks, and your calendar is shown here. Only what you choose goes into the calendar. All through a script that runs only in your own account.', sNotifySubNative: 'Reminders and nags ring even when the app is closed.',
-    sVer: (n) => `Version ${n}`, sVerSub: 'The app updates itself, with no reinstall. Your tasks stay.', upCheck: 'Check for update', upNone: 'This is the newest version', upGo: 'Updating…',
+    sVer: (n) => `Version ${n}`, sVerSub: 'The app updates itself, with no reinstall. Your tasks stay.', upCheck: 'Check for update', upNone: 'This is the newest version ✓', upGo: 'Updating…', upBusy: 'Checking…', upErr: 'No connection, try again',
     cal: 'Calendar', inGcal: 'Also put it in Google Calendar', nextWeek: 'Next week', noDateBtn: 'No date', allToday: 'All to today', until: 'until', addTo: (x) => `Add to ${x}…`
   }
 };
@@ -903,7 +903,7 @@ let nPerm = 'prompt';
 // The Android app carries its own copy of this page. When the site has a newer one, the app downloads it, checks it
 // against the published checksum, and switches to it the next time the app is in the background (or when asked in
 // Settings). Same app, same storage: tasks and settings stay. Only a change to the Android shell itself needs an APK.
-const BUILD = 10;
+const BUILD = 11;
 const SITE = 'https://ronrazielx-lab.github.io/seder/';
 const NWebView = plug('WebView');
 let upReady = null, upLast = 0, upBusy = false;
@@ -928,22 +928,26 @@ async function upClean(keep) {
   } catch (e) {}
 }
 async function upCheck(force) {
-  if (!CAP || !NWebView || upBusy || upReady || navigator.onLine === false || (!force && Date.now() - upLast < 36e5)) return;
+  if (upReady) return 'new';
+  if (!CAP || !NWebView || upBusy || (!force && Date.now() - upLast < 36e5)) return 'none';
+  if (navigator.onLine === false) return 'err';
   upBusy = true; upLast = Date.now();
   try {
     const info = await (await fetch(`${SITE}version.json?t=${Date.now()}`, { cache: 'no-store' })).json(), v = +info.v;
-    if (!(v > BUILD) || v === +localStorage.getItem('seder.up.bad')) return;
+    if (!(v >= 1)) return 'err';
+    if (!(v > BUILD) || (!force && v === +localStorage.getItem('seder.up.bad'))) return 'none';
     const html = await (await fetch(`${SITE}index.html?v=${v}`, { cache: 'no-store' })).text();
     const sum = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(html)))].map((b) => b.toString(16).padStart(2, '0')).join('');
     const at = html.indexOf('<script>');
-    if (sum !== info.sha256 || at < 0 || !html.includes(`const BUILD = ${v};`)) return;
+    if (sum !== info.sha256 || at < 0 || !html.includes(`const BUILD = ${v};`)) return 'err'; // the site is mid-publish
     const dir = `live/${v}`, put = (name, data) => NFs.writeFile({ path: `${dir}/${name}`, data, directory: 'DATA', encoding: 'utf8', recursive: true });
     await put('capacitor.js', await (await fetch('capacitor.js')).text());
     await put('index.html', html.slice(0, at) + '<script src="capacitor.js"><\/script>\n' + html.slice(at));
     const uri = (await NFs.getUri({ path: dir, directory: 'DATA' })).uri;
     upReady = { v, path: decodeURIComponent(uri.replace(/^file:\/\//, '')) };
     if (document.visibilityState !== 'visible') upApply();
-  } catch (e) { /* offline, or the site is mid-publish: try again later */ } finally { upBusy = false; }
+    return 'new';
+  } catch (e) { upLast = 0; return 'err'; /* offline: try again later */ } finally { upBusy = false; }
 }
 function upApply() {
   if (!upReady) return;
@@ -1408,8 +1412,11 @@ function render() {
 
 /* ───────────── toast ───────────── */
 let toastTimer = null;
+const toastHost = $('#toastHost');
 function toast(msg, actions = [], ms) {
-  const host = $('#toastHost'); clearTimeout(toastTimer);
+  // An open sheet covers the page, so the message goes inside it; otherwise it would show up behind it.
+  const host = toastHost, home = sheet.open ? sheet : document.body; clearTimeout(toastTimer);
+  if (host.parentNode !== home) home.appendChild(host);
   host.innerHTML = `<div class="toast" role="status"><span class="msg">${esc(msg)}</span>${actions.map((a, i) => `<button data-toast="${i}">${esc(a[0])}</button>`).join('')}</div>`;
   host.querySelectorAll('[data-toast]').forEach((b) => b.onclick = () => { host.innerHTML = ''; actions[+b.dataset.toast][1](); });
   toastTimer = setTimeout(() => { host.innerHTML = ''; }, ms || (actions.length ? 6000 : Math.max(3200, msg.length * 70)));
@@ -1801,7 +1808,16 @@ document.addEventListener('click', (e) => {
     case 'e-del': { const x = byId(editId); if (!x) break; const keep = S.items.slice(); removeIds([x.id]); closeSheet(); commit(); toast(t('deleted'), [[t('undo'), () => { S.items = keep; commit(); }]]); break; }
     case 'toggle-set': { const k = b.dataset.key; S.settings[k] = !S.settings[k]; save(); b.setAttribute('aria-checked', S.settings[k]); break; }
     case 'notify': if (CAP) NNotif.requestPermissions().then((p) => { nPerm = p.display; openSettings(); scheduleNative(); }).catch(() => {}); else Notification.requestPermission().then(() => openSettings()); break;
-    case 'up-now': toast(t('thinking')); upCheck(true).then(() => { if (upReady) { toast(t('upGo')); setTimeout(upApply, 700); } else toast(t('upNone')); }); break;
+    case 'up-now': {
+      if (b.disabled) break;
+      b.disabled = true; b.textContent = t('upBusy');
+      upCheck(true).then((r) => {
+        b.textContent = t(r === 'new' ? 'upGo' : r === 'err' ? 'upErr' : 'upNone');
+        if (r === 'new') setTimeout(upApply, 900);
+        else setTimeout(() => { b.disabled = false; b.textContent = t('upCheck'); }, r === 'err' ? 3000 : 5000);
+      });
+      break;
+    }
     case 'export': exportAll(); break;
     case 'import': $('#importFile').click(); break;
     case 'wipe': if (confirm(t('wipeQ'))) { const had = !!G; if (had) { G = null; gSave(); } S.items = []; commit(); closeSheet(); toast(t(had ? 'gWipeKeep' : 'wiped')); } break;
@@ -1817,7 +1833,7 @@ document.addEventListener('change', (e) => {
 });
 $('#importFile').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) importFile(f); e.target.value = ''; });
 sheet.addEventListener('click', (e) => { if (e.target === sheet) closeSheet(); });
-sheet.addEventListener('close', () => { editId = null; });
+sheet.addEventListener('close', () => { editId = null; document.body.appendChild(toastHost); });
 const capInput = $('#capInput');
 capInput.addEventListener('input', () => { $('#capSend').disabled = !capInput.value.trim(); });
 $('#capForm').addEventListener('submit', (e) => { e.preventDefault(); const v = capInput.value; capInput.value = ''; $('#capSend').disabled = true; handle(v, false); });
