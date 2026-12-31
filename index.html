@@ -270,6 +270,22 @@ section.grp ul.list{border-inline-start:6px solid var(--gc,var(--line))}
 .qd button{padding:7px 13px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-size:14px;color:var(--ink);font-weight:500}
 .sheet label.chk .ic{color:var(--muted)}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+/* chat */
+.iconbtn.on{outline:2px solid color-mix(in srgb,var(--hdr-ink) 60%,transparent)}
+.pcstat{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin:0 2px 14px}
+.pcstat i{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}
+.pcstat.on i{background:var(--ok)}
+.pcstat.off i{background:var(--late)}
+.chat{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.cq,.ca{max-width:86%;padding:10px 14px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
+.cq{align-self:flex-end;background:var(--accent);color:var(--accent-ink);border-end-end-radius:6px;margin-top:8px}
+.ca{align-self:flex-start;background:var(--card);box-shadow:var(--shadow-sm);border-end-start-radius:6px}
+.ca.failed,.ca.gone{color:var(--late)}
+.ca .pending{color:var(--muted)}
+.revsub{color:var(--muted);font-size:14px}
+.revlist{display:flex;flex-direction:column;gap:10px;max-height:46vh;overflow:auto;padding:2px}
+.revlist label.chk{align-items:flex-start}
+.revlist input{margin-top:3px;flex:none}
 /* computer screen: two columns */
 #side{display:none}
 @media (min-width:1000px){
@@ -289,6 +305,7 @@ section.grp ul.list{border-inline-start:6px solid var(--gc,var(--line))}
 <div id="app">
   <header class="top">
     <div class="ttl"><div class="date" id="hdrDate"></div><h1 id="hdrTitle"></h1></div>
+    <button class="iconbtn" data-act="go" data-tab="chat" id="btnChat"></button>
     <button class="iconbtn" data-act="go" data-tab="notes" id="btnNotes"></button>
     <button class="iconbtn" data-act="search" id="btnSearch"></button>
     <button class="iconbtn" data-act="settings" id="btnSettings"></button>
@@ -389,7 +406,13 @@ const STR = {
     dayClear: 'אין כלום ביום הזה.', openDay: 'לתצוגת היום', byTime: 'לפי זמן', byArea: 'לפי תחום', noArea: 'בלי תחום', stToday: 'להיום', stLate: 'באיחור', stDone: 'בוצעו',
     privacyG: 'מחובר ל-Google: משימות וקניות נשמרות גם ב-Google Tasks שלך, והיומן שלך מוצג כאן. ליומן נכנס רק מה שתבחרו. הכל דרך סקריפט שרץ בחשבון שלך בלבד.', sNotifySubNative: 'תזכורות ונדנודים מצלצלים גם כשהאפליקציה סגורה.',
     sVer: (n) => `גרסה ${n}`, sVerSub: 'האפליקציה מתעדכנת לבד, בלי להתקין מחדש. המשימות נשארות.', upCheck: 'בדיקת עדכון', upNone: 'זו הגרסה הכי חדשה ✓', upGo: 'מעדכן…', upBusy: 'בודק…', upErr: 'אין חיבור, נסו שוב',
-    cal: 'יומן', inGcal: 'להכניס גם ליומן Google', nextWeek: 'שבוע הבא', noDateBtn: 'בלי תאריך', allToday: 'הכל להיום', until: 'עד', addTo: (x) => `להוסיף ל-${x}…`, sideCal: 'יומן', sideToday: 'היום'
+    cal: 'יומן', inGcal: 'להכניס גם ליומן Google', nextWeek: 'שבוע הבא', noDateBtn: 'בלי תאריך', allToday: 'הכל להיום', until: 'עד', addTo: (x) => `להוסיף ל-${x}…`, sideCal: 'יומן', sideToday: 'היום',
+    chat: 'לשאול את מייק', chatPh: 'לשאול את מייק…', chatOn: 'המחשב דלוק. מייק יכול לענות.', chatOff: 'המחשב כבוי או ישן. השאלות מחכות עד שיחזור.',
+    chatNoG: 'כדי להשתמש בצ׳אט צריך לחבר את Google בהגדרות.', chatWait: 'חושב…', chatQueued: 'מחכה למחשב…', chatGone: 'השאלה פגה. אפשר לשאול שוב.',
+    chatFail: (e) => `אין תשובה: ${e}`, chatOld: 'הצ׳אט עוד לא מופעל בצד של Google', chatClear: 'ניקוי הצ׳אט', chatAnswered: 'מייק ענה', open: 'פתיחה',
+    chatEmpty: 'אפשר לשאול על המשימות, על היומן, או על כל דבר אחר.', chatEmptySub: 'התשובות מגיעות מ-Codex במחשב שלך, בחשבון ChatGPT שלך. עם כל שאלה נשלחות המשימות הפתוחות והיומן לשבועיים הקרובים.',
+    revCard: (n) => `${n} פריטים נוספו אוטומטית לפני 22 בדצמבר (וואטסאפ ו-Google)`, revCardSub: 'הקישו כדי לבחור מה להסיר', revTitle: 'נוספו אוטומטית', revSub: 'בטלו את הסימון ממה שרוצים להשאיר.',
+    revRemove: 'להסיר את המסומנים', revKeep: 'להשאיר הכל', revDone: (n) => `הוסרו ${n}`
   },
   en: {
     app: 'Mike', today: 'Today', tasks: 'Tasks', shop: 'Shopping', notes: 'Notes', tomorrow: 'Tomorrow', yesterday: 'Yesterday',
@@ -437,7 +460,13 @@ const STR = {
     dayClear: 'Nothing on this day.', openDay: 'Open the day', byTime: 'By time', byArea: 'By area', noArea: 'No area', stToday: 'Today', stLate: 'Overdue', stDone: 'Done',
     privacyG: 'Connected to Google: tasks and shopping are also kept in your Google Tasks, and your calendar is shown here. Only what you choose goes into the calendar. All through a script that runs only in your own account.', sNotifySubNative: 'Reminders and nags ring even when the app is closed.',
     sVer: (n) => `Version ${n}`, sVerSub: 'The app updates itself, with no reinstall. Your tasks stay.', upCheck: 'Check for update', upNone: 'This is the newest version ✓', upGo: 'Updating…', upBusy: 'Checking…', upErr: 'No connection, try again',
-    cal: 'Calendar', inGcal: 'Also put it in Google Calendar', nextWeek: 'Next week', noDateBtn: 'No date', allToday: 'All to today', until: 'until', addTo: (x) => `Add to ${x}…`, sideCal: 'Calendar', sideToday: 'Today'
+    cal: 'Calendar', inGcal: 'Also put it in Google Calendar', nextWeek: 'Next week', noDateBtn: 'No date', allToday: 'All to today', until: 'until', addTo: (x) => `Add to ${x}…`, sideCal: 'Calendar', sideToday: 'Today',
+    chat: 'Ask Mike', chatPh: 'Ask Mike…', chatOn: 'Your PC is on. Mike can answer.', chatOff: 'Your PC is off or asleep. Questions wait until it is back.',
+    chatNoG: 'Connect Google in Settings to use the chat.', chatWait: 'Thinking…', chatQueued: 'Waiting for your PC…', chatGone: 'This question expired. Ask it again.',
+    chatFail: (e) => `No answer: ${e}`, chatOld: 'the chat is not switched on in the backend yet', chatClear: 'Clear the chat', chatAnswered: 'Mike answered', open: 'Open',
+    chatEmpty: 'Ask about your tasks, your calendar, or anything else.', chatEmptySub: 'Answers come from Codex on your PC, with your own ChatGPT account. Your open tasks and the next two weeks of your calendar go along with each question.',
+    revCard: (n) => `${n} item${n === 1 ? ' was' : 's were'} added automatically before 22 Dec (WhatsApp and Google)`, revCardSub: 'Tap to pick what to remove', revTitle: 'Added automatically', revSub: 'Untick anything you want to keep.',
+    revRemove: 'Remove the ticked ones', revKeep: 'Keep all', revDone: (n) => `Removed ${n}`
   }
 };
 const t = (k, ...a) => { const v = STR[S.settings.ui][k]; return typeof v === 'function' ? v(...a) : v; };
@@ -476,6 +505,7 @@ const P = {
   tasks: '<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8M13 12h8M13 18h8"/>',
   cart: '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
   note: '<path d="M15.5 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z"/><path d="M15 3v6h6"/>',
+  chat: '<path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.4 8.6 8.6 0 0 1-3.9-.9L3 20.5l1.6-5A8.4 8.4 0 1 1 21 11.5Z"/>',
   mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>',
   search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
   sliders: '<path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>',
@@ -816,6 +846,7 @@ const CAL_RE = /(?:^|\s)(?:(?:תקבע|תקבעי|תכניס|תכניסי|תוס
 
 function handle(raw, voice) {
   raw = raw.trim(); if (!raw) return;
+  if (tab === 'chat' && !query) return chatSend(raw);
   const c = command(raw);
   if (c && runCommand(c, voice) !== false) return;
   const noDate = NOLIST_RE.test(raw);
@@ -922,7 +953,7 @@ let nPerm = 'prompt';
 // The Android app carries its own copy of this page. When the site has a newer one, the app downloads it, checks it
 // against the published checksum, and switches to it the next time the app is in the background (or when asked in
 // Settings). Same app, same storage: tasks and settings stay. Only a change to the Android shell itself needs an APK.
-const BUILD = 12;
+const BUILD = 13;
 const SITE = 'https://ronrazielx-lab.github.io/seder/';
 const NWebView = plug('WebView');
 let upReady = null, upLast = 0, upBusy = false;
@@ -1213,7 +1244,7 @@ async function importFile(file) {
 /* ───────────── rendering ───────────── */
 const $ = (q) => document.querySelector(q);
 let tab = 'today', query = '', showDone = false, flashIds = [], catFilter = '';
-function go(name) { if (name === 'cal' && tab === 'cal') cur = todayMs(); tab = name; query = ''; $('#searchInput').value = ''; $('#searchBar').hidden = true; render(); window.scrollTo(0, 0); }
+function go(name) { if (name === 'cal' && tab === 'cal') cur = todayMs(); tab = name; query = ''; $('#searchInput').value = ''; $('#searchBar').hidden = true; render(); if (name === 'chat') { chatBottom(); chatPoll(); } else window.scrollTo(0, 0); }
 let flashTimer = null;
 function flash(ids) { flashIds = ids; clearTimeout(flashTimer); flashTimer = setTimeout(() => { flashIds = []; render(); }, 1600); render(); }
 
@@ -1251,7 +1282,7 @@ function viewToday() {
   const pinned = S.items.filter((i) => i.type === 'note' && i.pinned);
   const shopN = S.items.filter((i) => i.type === 'shop' && !i.done).length;
   const day = dayParts(tod);
-  let h = group(t('late'), late, 'late', lateBtn()) + day.split();
+  let h = revCard() + group(t('late'), late, 'late', lateBtn()) + day.split();
   if (!late.length && !day.n) h += `<div class="empty"><div class="big">${t('emptyToday')}</div></div>`;
   h += group(t('upcoming'), soon, 'g-week');
   if (shopN) h += `<button class="card" data-act="go" data-tab="shop"><span class="dot" style="background:color-mix(in srgb,var(--c-shop) 16%,transparent);color:var(--c-shop)">${ic('cart')}</span><span class="grow">${esc(t('shopCard', shopN))}<small>${t('shopCardSub')}</small></span></button>`;
@@ -1400,8 +1431,9 @@ function applyChrome() {
   root.lang = S.settings.ui; root.dir = he ? 'rtl' : 'ltr';
   if (S.settings.theme === 'auto') root.removeAttribute('data-theme'); else root.dataset.theme = S.settings.theme;
   document.title = t('app');
-  const ph = tab === 'cal' && !query && cur !== todayMs() ? t('addTo', fmtD(cur, { day: 'numeric', month: 'long' })) : t('placeholder');
+  const ph = tab === 'chat' && !query ? t('chatPh') : tab === 'cal' && !query && cur !== todayMs() ? t('addTo', fmtD(cur, { day: 'numeric', month: 'long' })) : t('placeholder');
   $('#capInput').placeholder = ph; $('#capInput').setAttribute('aria-label', ph);
+  $('#btnChat').innerHTML = ic('chat', 20); $('#btnChat').setAttribute('aria-label', t('chat')); $('#btnChat').classList.toggle('on', tab === 'chat');
   $('#btnNotes').innerHTML = ic('note', 20); $('#btnNotes').setAttribute('aria-label', t('notes'));
   $('#capSend').innerHTML = ic('up', 20); $('#capSend').setAttribute('aria-label', t('send'));
   $('#btnSearch').innerHTML = ic('search', 20); $('#btnSearch').setAttribute('aria-label', t('search'));
@@ -1428,12 +1460,96 @@ function render() {
   const tb = (name, icon, badge, soft) => `<button class="tab" data-act="go" data-tab="${name}" ${tab === name && !query ? 'aria-current="page"' : ''}>${ic(icon)}<span>${t(name)}</span>${badge ? `<span class="badge ${soft ? 'soft' : ''}">${badge}</span>` : ''}</button>`;
   $('#hdrExtra').innerHTML = hdrExtra();
   $('#tabs').innerHTML = tb('today', 'sun') + tb('cal', 'cal2') + `<button class="mic" data-act="mic" aria-label="${t('mic')}">${ic('mic', 30)}</button>` + tb('tasks', 'tasks', lateN) + tb('shop', 'cart', shopN, true);
-  $('#view').innerHTML = query ? viewSearch() : { today: viewToday, cal: viewCal, tasks: viewAll, shop: viewShop, notes: viewNotes }[tab]();
+  $('#view').innerHTML = query ? viewSearch() : { today: viewToday, cal: viewCal, tasks: viewAll, shop: viewShop, notes: viewNotes, chat: viewChat }[tab]();
   // On a computer screen there is room for two things: next to the calendar comes today, next to anything else the calendar.
   $('#side').innerHTML = !WIDE.matches ? '' : tab === 'cal' && !query ? `<h2 class="sidehd">${t('sideToday')}</h2>` + viewToday() : `<h2 class="sidehd">${t('sideCal')}</h2>` + viewMonth();
 }
 const WIDE = matchMedia('(min-width: 1000px)');
 WIDE.addEventListener('change', () => render());
+
+/* ───────────── chat (answered by Codex on the PC) ───────────── */
+// A question goes to the Google backend and waits there; Codex on Ron's PC picks it up and answers. The backend
+// also says whether the PC has checked in during the last moments, which is what the status line shows.
+const CHAT_KEY = 'seder.chat';
+let chat = (() => { try { const x = JSON.parse(localStorage.getItem(CHAT_KEY)); return Array.isArray(x) ? x : []; } catch (e) { return []; } })();
+let chatPc = null, chatTimer = 0, chatBusy = false;
+const chatSave = () => localStorage.setItem(CHAT_KEY, JSON.stringify(chat.slice(-30)));
+const chatOpen = (m) => m.state === 'sent' || m.state === 'working';
+const chatBottom = () => requestAnimationFrame(() => window.scrollTo(0, document.documentElement.scrollHeight));
+function chatCtx() {
+  const tod = todayMs(), L = [], dOpt = { weekday: 'short', day: 'numeric', month: 'short' };
+  const when = (i) => (i.due == null ? 'no date' : (+sod(i.due) < tod ? 'OVERDUE since ' : '') + fmtD(+sod(i.due), dOpt) + (i.hasTime ? ' ' + hhmm(new Date(i.due)) : ''));
+  const open = openTasks();
+  L.push(`OPEN TASKS (${open.length}):`);
+  open.slice(0, 150).forEach((i) => L.push(`- ${i.text} | ${when(i)}${i.cat && catOf(i.cat) ? ' | ' + catOf(i.cat).en : ''}${i.rep ? ' | repeats' : ''}`));
+  const doneT = S.items.filter((i) => i.type === 'task' && i.done && i.doneAt && dayDiff(i.doneAt) === 0);
+  if (doneT.length) L.push('', 'DONE TODAY: ' + doneT.map((i) => i.text).join('; '));
+  L.push('', 'SHOPPING LIST: ' + (S.items.filter((i) => i.type === 'shop' && !i.done).map((i) => i.text).join(', ') || 'empty'));
+  L.push('', G ? 'CALENDAR, the next 14 days:' : 'CALENDAR: not connected');
+  for (let k = 0; G && k < 14; k++) {
+    const ms = +addDays(tod, k);
+    for (const x of eventsOn(ms)) L.push(`- ${fmtD(ms, dOpt)} ${x.timed ? hhmm(new Date(x.at)) + '–' + hhmm(new Date(x.end)) : 'all day'} ${x.a.text}${x.a.loc ? ' @ ' + x.a.loc : ''}`);
+  }
+  return L.join('\n').slice(0, 13000);
+}
+function chatSend(q) {
+  if (!G) { toast(t('chatNoG')); return; }
+  const m = { id: uid(), q, state: 'sent', t: Date.now() };
+  const hist = chat.filter((x) => x.state === 'done').slice(-4).map((x) => ({ q: x.q, a: x.a }));
+  chat.push(m); chatSave(); render(); chatBottom();
+  gCall('chatAsk', { id: m.id, q, ctx: chatCtx(), hist }).then((r) => { chatPc = !!(r.pc && r.pc.online); render(); chatPoll(); })
+    .catch((e) => { m.state = 'failed'; m.err = e.message === 'unknown-action' ? t('chatOld') : e.offline ? 'offline' : e.message; chatSave(); render(); });
+}
+async function chatPoll() {
+  clearTimeout(chatTimer);
+  if (!G || chatBusy || document.visibilityState !== 'visible') return;
+  const pend = chat.filter(chatOpen);
+  if (tab !== 'chat' && !pend.length) return;
+  chatBusy = true;
+  try {
+    const r = await gCall('chatGet', { ids: pend.map((m) => m.id) });
+    let changed = chatPc !== !!r.pc.online, got = false; chatPc = !!r.pc.online;
+    for (const m of pend) {
+      const a = r.answers[m.id]; if (!a || a.state === m.state) continue;
+      m.state = a.state; if (a.state === 'done') { m.a = a.a; got = true; if (S.settings.speak) say(a.a); } if (a.state === 'failed') m.err = a.error;
+      changed = true;
+    }
+    if (changed) { chatSave(); render(); if (got) { if (tab === 'chat') chatBottom(); else toast(t('chatAnswered'), [[t('open'), () => go('chat')]]); } }
+  } catch (e) { if (e.message === 'unknown-action') { chatBusy = false; return; } }
+  chatBusy = false;
+  chatTimer = setTimeout(chatPoll, chat.some(chatOpen) ? 2000 : 20000);
+}
+function viewChat() {
+  if (!G) return `<div class="empty"><div class="big">${t('chatNoG')}</div></div>`;
+  const st = chatPc == null ? '' : `<div class="pcstat ${chatPc ? 'on' : 'off'}"><i></i>${t(chatPc ? 'chatOn' : 'chatOff')}</div>`;
+  if (!chat.length) return st + `<div class="empty"><div class="big">${t('chatEmpty')}</div>${t('chatEmptySub')}</div>`;
+  const ans = (m) => (m.state === 'done' ? esc(m.a) : m.state === 'failed' ? esc(t('chatFail', m.err || '')) : m.state === 'gone' ? t('chatGone') : `<span class="pending">${t(m.state === 'sent' && chatPc === false ? 'chatQueued' : 'chatWait')}</span>`);
+  return st + `<div class="chat">${chat.map((m) => `<div class="cq" dir="auto">${esc(m.q)}</div><div class="ca ${m.state}" dir="auto">${ans(m)}</div>`).join('')}</div><button class="ghost" data-act="chat-clear">${t('chatClear')}</button>`;
+}
+
+/* ───────────── one-time look at what was added automatically ───────────── */
+// Before 22 Dec 2026 a WhatsApp reader (now removed) and Google put things on the list by themselves. Ron picks,
+// once, which of those to remove. Email tasks (📧) are taken out on the Google side and are not listed here.
+const REV_BEFORE = Date.UTC(2026, 11, 21, 22);
+const revItems = () => (S.meta.autoRev ? [] : S.items.filter((i) => i.from === 'google' && !i.done && !i.cal && i.type !== 'note' && i.created < REV_BEFORE && !/^\uD83D\uDCE7/.test(i.text)));
+function revCard() {
+  const n = revItems().length;
+  return n ? `<button class="card" data-act="rev-open"><span class="dot" style="background:color-mix(in srgb,var(--late) 14%,transparent);color:var(--late)">${ic('trash')}</span><span class="grow">${esc(t('revCard', n))}<small>${t('revCardSub')}</small></span></button>` : '';
+}
+function openRev() {
+  const items = revItems(); if (!items.length) return;
+  editId = null;
+  sheet.innerHTML = `<div class="sheet"><h3>${t('revTitle')}<span class="sp"></span><button class="iconbtn" data-act="e-close" aria-label="✕">${ic('x', 18)}</button></h3>
+    <div class="revsub">${t('revSub')}</div>
+    <div class="revlist">${items.map((i) => `<label class="chk"><input type="checkbox" class="revck" value="${i.id}" checked><span dir="auto">${esc(i.text)}</span></label>`).join('')}</div>
+    <div class="btns"><button class="btn danger" data-act="rev-go">${t('revRemove')}</button><button class="btn" data-act="rev-keep">${t('revKeep')}</button></div></div>`;
+  if (!sheet.open) sheet.showModal();
+}
+function revGo(keepAll) {
+  const ids = keepAll ? [] : [...sheet.querySelectorAll('.revck:checked')].map((c) => c.value), keep = S.items.slice();
+  removeIds(ids); S.meta.autoRev = 1; closeSheet(); commit();
+  if (ids.length) toast(t('revDone', ids.length), [[t('undo'), () => { S.items = keep; commit(); }]]);
+}
 
 /* ───────────── toast ───────────── */
 let toastTimer = null;
@@ -1843,6 +1959,10 @@ document.addEventListener('click', (e) => {
       });
       break;
     }
+    case 'chat-clear': chat = []; chatSave(); render(); break;
+    case 'rev-open': openRev(); break;
+    case 'rev-go': revGo(false); break;
+    case 'rev-keep': revGo(true); break;
     case 'export': exportAll(); break;
     case 'import': $('#importFile').click(); break;
     case 'wipe': if (confirm(t('wipeQ'))) { const had = !!G; if (had) { G = null; gSave(); } S.items = []; commit(); closeSheet(); toast(t(had ? 'gWipeKeep' : 'wiped')); } break;
@@ -1863,7 +1983,7 @@ const capInput = $('#capInput');
 capInput.addEventListener('input', () => { $('#capSend').disabled = !capInput.value.trim(); });
 $('#capForm').addEventListener('submit', (e) => { e.preventDefault(); const v = capInput.value; capInput.value = ''; $('#capSend').disabled = true; handle(v, false); });
 $('#searchInput').addEventListener('input', (e) => { query = e.target.value.trim(); render(); });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { S = load(); G = gLoad(); schedule(); render(); gKick(300); nativeSyncSeen(); upCheck(); } else if (!sheet.open && !rec) upApply(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { S = load(); G = gLoad(); schedule(); render(); gKick(300); nativeSyncSeen(); upCheck(); chatPoll(); } else if (!sheet.open && !rec) upApply(); });
 setInterval(() => { if (document.visibilityState === 'visible' && !sheet.open) render(); }, 60000);
 if (window.speechSynthesis) speechSynthesis.getVoices();
 if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (e) => { const d = e.data || {}; if (d.act && d.id) doAct(d.act, d.id); });

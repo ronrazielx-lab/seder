@@ -15,18 +15,19 @@
  *   shopping item           → Google Tasks, list "Shopping"
  *   note                    → a row in the log
  *   everything that happens → a row in the log spreadsheet "Mike log" (Drive)
- *   Gmail, once a day       → emails that need something from Ron become tasks in "Inbox" (only sender, subject
- *                             and Gmail's short preview are read, never the full body); old Promotions leave the
- *                             inbox (archived, never deleted)
+ *   Gmail, once a day       → old Promotions leave the inbox (archived, never deleted). Turning emails into
+ *                             tasks is OFF since version 5 (script property GMAIL_TASKS = "on" brings it back)
+ *   chat                    → questions wait in the script cache for Codex on Ron's PC, answers come back the
+ *                             same way; nothing of it is stored
  *   Codex jobs              → a queue the PC runner takes from; what Codex makes goes to Drive, "Mike Codex"
  *
  * Setup (once): run setup() from the editor and approve. It creates the lists and the log, and prints the
  * shared secret to the execution log. Then Deploy → Web app, execute as me, access: anyone.
  */
 
-const VERSION = 4;
+const VERSION = 5;
 const TZ = Session.getScriptTimeZone();
-const LIST_TITLES = { inbox: 'Inbox', shopping: 'Shopping' };
+const LIST_TITLES = { inbox: 'Inbox', shopping: 'Shopping', removed: 'Mike removed' };
 const LOG_TITLE = 'Mike log';
 const DONE_MARK = '✓ ';
 const EVENT_MINUTES = 30;
@@ -116,6 +117,21 @@ const API = {
 
   /** Run the Gmail scan now. data: {dry?:true}. Returns counts only, never email text. */
   gmail: (d) => gmailScan(!!d.dry),
+
+  /** Take the tasks that came from email out of Mike's lists (see autoClean). data: {dry?:true}. Counts only. */
+  autoClean: (d) => autoClean(!!d.dry),
+
+  /** Chat. The app asks; the PC (Codex) answers. data: {id, q, ctx?, hist?}. Returns {pc}. */
+  chatAsk: (d) => chatAsk(d),
+
+  /** Chat: answers for these question ids, and whether the PC is there. data: {ids?:[..]}. Returns {answers, pc}. */
+  chatGet: (d) => chatGet(d),
+
+  /** For the PC: "I am here", and the next question if there is one. Returns {job|null}. */
+  chatTake: () => ({ job: chatTake() }),
+
+  /** For the PC: the answer. data: {id, a?, error?} */
+  chatDone: (d) => chatDone(d),
 
   /** Queue a task for Codex (one job per Seder item; queuing again starts over). data: {id, text, ask?, due?, ref?} */
   codexAdd: (d) => { codexPut(codexNew(d)); return {}; },
@@ -452,8 +468,37 @@ const GMAIL_ROBOT = /no-?reply|do-?not-?reply|notifications?@|notify@|alerts?@|m
 
 /** Trigger target. */
 function gmailDaily() {
-  gmailScan(false);
+  // Turning emails into tasks is off (Ron found them noise). It runs only if the property GMAIL_TASKS is "on".
+  if (props().getProperty('GMAIL_TASKS') === 'on') gmailScan(false);
   gmailClean();
+}
+
+/**
+ * Takes every task the Gmail scan made out of Mike's lists, open or finished, and puts a copy in the Google Tasks
+ * list "Mike removed" (which Mike never reads), so nothing is lost. A Gmail task is known by its 📧 title or the
+ * mail link in its notes. Returns counts only.
+ */
+function autoClean(dry) {
+  const isMail = (t) => /^\uD83D\uDCE7/.test(t.title || '') || /mail\.google\.com\/mail\//.test(t.notes || '');
+  const out = { mailOpen: 0, mailDone: 0, otherOpen: 0, moved: 0, dry: dry };
+  let bin = null;
+  [defaultListId(), listId('inbox'), listId('shopping')].forEach((list) => {
+    listAll(list).forEach((t) => {
+      if (t.deleted || !t.title) return;
+      const done = t.status === 'completed';
+      if (!isMail(t)) { if (!done) out.otherOpen++; return; }
+      out[done ? 'mailDone' : 'mailOpen']++;
+      if (dry) return;
+      bin = bin || listId('removed');
+      const copy = { title: t.title, notes: t.notes || '', status: t.status };
+      if (t.due) copy.due = t.due;
+      Tasks.Tasks.insert(copy, bin);
+      Tasks.Tasks.remove(list, t.id);
+      out.moved++;
+    });
+  });
+  if (!dry) log('gmail', 'cleanup', out.moved + ' email tasks moved to "' + LIST_TITLES.removed + '"', '');
+  return out;
 }
 
 /** Old Promotions leave the inbox: archived (still in All Mail and searchable), never deleted. Returns the count. */
@@ -634,6 +679,64 @@ function waUndo(dry) {
   });
   if (!dry) log('whatsapp', 'undo', out.removed + ' tasks removed', '');
   return out;
+}
+
+// ---------------------------------------------------------------- chat
+
+/*
+ * Ron asks in the app; Codex on his PC answers, with his own ChatGPT account (seder-codex/chat.mjs).
+ * Questions and answers pass through the script's cache only (they expire by themselves, nothing is stored).
+ * The PC calls chatTake every few seconds; that call is also how the app knows the PC is on.
+ */
+const CHAT = { queue: 'chat_q', beat: 'chat_hb', ans: 'chat_a_', ttl: 21600, onlineMs: 40000, maxQ: 6, maxCtx: 14000 };
+const chatCache = () => CacheService.getScriptCache();
+
+function chatPc() {
+  const seen = Number(chatCache().get(CHAT.beat)) || 0;
+  return { online: Date.now() - seen < CHAT.onlineMs, seen: seen || null };
+}
+
+function chatQueue() {
+  try { return JSON.parse(chatCache().get(CHAT.queue) || '[]'); } catch (err) { return []; }
+}
+
+function chatAsk(d) {
+  const q = String(d.q || '').trim().slice(0, 2000);
+  if (!d.id || !q) throw new Error('empty question');
+  const hist = (Array.isArray(d.hist) ? d.hist : []).slice(-6).map((h) => ({ q: String(h.q || '').slice(0, 500), a: String(h.a || '').slice(0, 1200) }));
+  const list = chatQueue().filter((j) => j.id !== d.id).slice(-(CHAT.maxQ - 1));
+  list.push({ id: String(d.id), q: q, ctx: String(d.ctx || '').slice(0, CHAT.maxCtx), hist: hist, t: Date.now() });
+  chatCache().put(CHAT.queue, JSON.stringify(list), CHAT.ttl);
+  return { pc: chatPc() };
+}
+
+function chatGet(d) {
+  const answers = {}, waiting = {};
+  chatQueue().forEach((j) => { waiting[j.id] = true; });
+  (Array.isArray(d.ids) ? d.ids : []).slice(0, 10).forEach((id) => {
+    const a = chatCache().get(CHAT.ans + id);
+    if (a) { try { answers[id] = JSON.parse(a); } catch (err) {} }
+    else if (!waiting[id]) answers[id] = { state: 'gone' }; // not queued and no answer: it expired
+  });
+  return { answers: answers, pc: chatPc() };
+}
+
+function chatTake() {
+  chatCache().put(CHAT.beat, String(Date.now()), 600);
+  const list = chatQueue();
+  if (!list.length) return null;
+  const job = list.shift();
+  chatCache().put(CHAT.queue, JSON.stringify(list), CHAT.ttl);
+  chatCache().put(CHAT.ans + job.id, JSON.stringify({ state: 'working' }), CHAT.ttl);
+  return job;
+}
+
+function chatDone(d) {
+  if (!d.id) throw new Error('no id');
+  const a = d.error ? { state: 'failed', error: String(d.error).slice(0, 300) } : { state: 'done', a: String(d.a || '').slice(0, 8000) };
+  chatCache().put(CHAT.ans + d.id, JSON.stringify(a), CHAT.ttl);
+  chatCache().put(CHAT.beat, String(Date.now()), 600);
+  return {};
 }
 
 // ---------------------------------------------------------------- Codex jobs

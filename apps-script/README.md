@@ -37,3 +37,9 @@ The URL stays the same.
 `batch {v, ops:[{op:'put'|'remove', ...}]}` → `{results}` (`v: 4` = the app knows that only marked tasks go into the
 calendar); `sync` → `{tasks, events, agenda, agendaWindow, window}` (`agenda` is the calendar for about five months
 around today); `agenda {from, to}` for other dates; `log {source, kind, text, status?}`.
+
+## Version 5
+
+- Emails are no longer turned into tasks. The daily run only archives old Promotions. (Script property `GMAIL_TASKS` = `on` brings the scan back.)
+- `autoClean {dry}`: moves every task the Gmail scan made (📧 title or a mail link in its notes) to the Google Tasks list "Mike removed", which Mike never reads. Counts only.
+- Chat: `chatAsk {id, q, ctx, hist}` queues a question, `chatGet {ids}` returns answers and whether the PC is on, `chatTake` / `chatDone` are for the PC (`seder-codex/chat.mjs`, Codex CLI). Questions and answers live only in the script cache.
