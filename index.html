@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="he" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -9,13 +9,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="מייק">
+<meta name="apple-mobile-web-app-title" content="Mike">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="עוזר אישי פרטי: משימות, תזכורות, קניות ופתקים, בדיבור. הכל נשמר רק בטלפון.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<title>מייק</title>
+<title>Mike</title>
 <style>
 :root{
   --bg:#F6F7FB; --card:#FFFFFF; --card2:#F5F6F8; --ink:#323338; --muted:#676879; --line:#E6E9EF;
@@ -270,6 +270,19 @@ section.grp ul.list{border-inline-start:6px solid var(--gc,var(--line))}
 .qd button{padding:7px 13px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-size:14px;color:var(--ink);font-weight:500}
 .sheet label.chk .ic{color:var(--muted)}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+/* computer screen: two columns */
+#side{display:none}
+@media (min-width:1000px){
+  #app{max-width:1180px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:32px;align-content:start;padding:0 20px}
+  #app>header.top,#app>.searchbar{grid-column:1/-1}
+  header.top{border-radius:0 0 26px 26px;padding-inline:26px}
+  #side{display:block;padding:4px 16px calc(176px + env(safe-area-inset-bottom));min-width:0}
+  .sidehd{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:2px 2px 10px}
+  .dock-in{max-width:1180px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:32px;padding-inline:32px}
+  .dock-in>*{grid-column:1}
+  .dock{pointer-events:none}.dock-in>*{pointer-events:auto}
+  dialog{margin:auto;border-radius:22px;max-height:86vh}
+}
 </style>
 </head>
 <body>
@@ -283,6 +296,7 @@ section.grp ul.list{border-inline-start:6px solid var(--gc,var(--line))}
   </header>
   <div class="searchbar" id="searchBar" hidden><input id="searchInput" type="search" autocomplete="off"></div>
   <main id="view" aria-live="polite"></main>
+  <aside id="side"></aside>
 </div>
 
 <div class="dock">
@@ -309,14 +323,19 @@ section.grp ul.list{border-inline-start:6px solid var(--gc,var(--line))}
 'use strict';
 /* ───────────── storage ───────────── */
 const KEY = 'seder.v1';
-const DEFAULTS = { ui: 'he', voice: 'he-IL', speak: true, theme: 'auto', nag: '15', dayForAll: true, autoListen: false };
+const DEFAULTS = { ui: 'en', voice: 'en-US', speak: false, theme: 'auto', nag: '15', dayForAll: true, autoListen: false };
 let S = load();
 function load() {
   try {
     const x = JSON.parse(localStorage.getItem(KEY));
-    if (x && Array.isArray(x.items)) return { items: x.items, settings: { ...DEFAULTS, ...x.settings }, meta: { briefed: '', reviewed: '', ...x.meta } };
+    if (x && Array.isArray(x.items)) {
+      const st = { items: x.items, settings: { ...DEFAULTS, ...x.settings }, meta: { briefed: '', reviewed: '', ...x.meta } };
+      // One-time switch (Dec 2026): English everywhere and no spoken replies. Both can be changed back in Settings.
+      if (!(st.meta.mig >= 2)) { st.settings.ui = 'en'; st.settings.voice = 'en-US'; st.settings.speak = false; st.meta.mig = 2; }
+      return st;
+    }
   } catch (e) {}
-  return { items: [], settings: { ...DEFAULTS }, meta: { briefed: '', reviewed: '' } };
+  return { items: [], settings: { ...DEFAULTS }, meta: { briefed: '', reviewed: '', mig: 2 } };
 }
 function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
@@ -370,7 +389,7 @@ const STR = {
     dayClear: 'אין כלום ביום הזה.', openDay: 'לתצוגת היום', byTime: 'לפי זמן', byArea: 'לפי תחום', noArea: 'בלי תחום', stToday: 'להיום', stLate: 'באיחור', stDone: 'בוצעו',
     privacyG: 'מחובר ל-Google: משימות וקניות נשמרות גם ב-Google Tasks שלך, והיומן שלך מוצג כאן. ליומן נכנס רק מה שתבחרו. הכל דרך סקריפט שרץ בחשבון שלך בלבד.', sNotifySubNative: 'תזכורות ונדנודים מצלצלים גם כשהאפליקציה סגורה.',
     sVer: (n) => `גרסה ${n}`, sVerSub: 'האפליקציה מתעדכנת לבד, בלי להתקין מחדש. המשימות נשארות.', upCheck: 'בדיקת עדכון', upNone: 'זו הגרסה הכי חדשה ✓', upGo: 'מעדכן…', upBusy: 'בודק…', upErr: 'אין חיבור, נסו שוב',
-    cal: 'יומן', inGcal: 'להכניס גם ליומן Google', nextWeek: 'שבוע הבא', noDateBtn: 'בלי תאריך', allToday: 'הכל להיום', until: 'עד', addTo: (x) => `להוסיף ל-${x}…`
+    cal: 'יומן', inGcal: 'להכניס גם ליומן Google', nextWeek: 'שבוע הבא', noDateBtn: 'בלי תאריך', allToday: 'הכל להיום', until: 'עד', addTo: (x) => `להוסיף ל-${x}…`, sideCal: 'יומן', sideToday: 'היום'
   },
   en: {
     app: 'Mike', today: 'Today', tasks: 'Tasks', shop: 'Shopping', notes: 'Notes', tomorrow: 'Tomorrow', yesterday: 'Yesterday',
@@ -391,22 +410,22 @@ const STR = {
     briefTitle: "Today's plan", briefLine: (n, l, s) => [`${n} task${n === 1 ? '' : 's'}`, l ? `${l} overdue` : '', s ? `${s} to buy` : ''].filter(Boolean).join(' · '), read: 'Read it', letsGo: "Let's go",
     reviewTitle: 'Before the day ends', reviewLine: (n) => `${n} thing${n === 1 ? ' is' : 's are'} still open. What should happen to ${n === 1 ? 'it' : 'them'}?`, reviewOk: "I'm done for today", reviewClear: 'Day closed. Well done!',
     morningNotif: (n) => `${n} thing${n === 1 ? '' : 's'} waiting for you today`, eveningNotif: (n) => `${n} thing${n === 1 ? '' : 's'} still open from today`,
-    sTitle: 'Settings', sUi: 'Language', sVoice: 'Voice language', sVoiceSub: 'The language the mic listens for', sSpeak: 'Spoken replies', sSpeakSub: 'Read reminders and answers to questions aloud', sTheme: 'Appearance', auto: 'Auto', light: 'Light', dark: 'Dark',
+    sTitle: 'Settings', sUi: 'Language', sVoice: 'Voice language', sVoiceSub: 'The language the mic listens for', sSpeak: 'Spoken replies', sSpeakSub: 'Off: Mike never talks. On: it reads reminders and answers aloud', sTheme: 'Appearance', auto: 'Auto', light: 'Light', dark: 'Dark',
     sFollow: 'Follow-through', sAsk: 'Ask "when?"', sAskSub: 'When you say a task without a time', sDay: 'Every task gets a day', sDaySub: "Undated tasks go on today so they don't get lost", sNag: 'Nagging', sNagSub: 'How often to remind again until you mark it done', off: 'Off', min: (n) => `${n} min`,
     sMorning: "Today's plan", sMorningSub: 'When to get the morning summary', sEvening: 'Close the day', sEveningSub: 'When to go over what is still open', sAuto: 'Listen on open', sAutoSub: 'The mic starts when you open the app',
     sNotify: 'Notifications', sNotifySub: 'Reminders pop up while the app is open or in the background. For an alarm that always rings, use "Calendar".', on: 'On', enable: 'Turn on', blocked: 'Blocked in browser',
-    sBackup: 'Backup', sBackupSub: (n) => `${n} items stored on this phone`, exp: 'Save backup file', imp: 'Restore from file', wipe: 'Delete everything',
-    wipeQ: 'Delete all tasks, notes and shopping items from this phone? This cannot be undone.', wiped: 'Everything deleted', imported: (n) => `Restored ${n} items`, badFile: "That file doesn't look like a Mike backup",
-    privacy: "Everything stays on this phone: no server, no account, and the app sends nothing anywhere. Note: speech recognition is done by your browser (in Chrome that's a Google service), so type anything especially sensitive.",
+    sBackup: 'Backup', sBackupSub: (n) => `${n} items stored on this device`, exp: 'Save backup file', imp: 'Restore from file', wipe: 'Delete everything',
+    wipeQ: 'Delete all tasks, notes and shopping items from this device? This cannot be undone.', wiped: 'Everything deleted', imported: (n) => `Restored ${n} items`, badFile: "That file doesn't look like a Mike backup",
+    privacy: "Everything stays on this device: no server, no account, and the app sends nothing anywhere. Note: speech recognition is done by your browser (in Chrome that's a Google service), so type anything especially sensitive.",
     noResults: 'Nothing found', results: 'Results',
     sayAdded: (x) => `Got it: ${x}`, sayShop: (l) => `Added to shopping: ${l}`, sayNote: 'Note saved',
     sayToday: (n, l) => `You have ${n} thing${n === 1 ? '' : 's'} today: ${l}`, sayNothing: 'Nothing open for today.', sayTomorrow: (n, l) => `Tomorrow you have ${n} thing${n === 1 ? '' : 's'}: ${l}`, sayNothingTomorrow: 'Tomorrow is clear.',
     sayShopList: (n, l) => `${n} item${n === 1 ? '' : 's'} on the shopping list: ${l}`, sayShopEmpty: 'The shopping list is empty.', sayDone: (x) => `Nice, marked done: ${x}`, sayNotFound: "I couldn't find that task.", sayDropped: (x) => `Deleted: ${x}`,
     reminder: 'Reminder', at: 'at ', fromShare: 'Saved from share. Adjust it here.', stillOpen: 'Still not marked done',
-    gTitle: 'Google', gOffSub: 'Not connected. Everything stays on this phone.', gOnSub: (w) => `Connected to your Google account. ${w}`, gNever: 'Not synced yet', gLast: (w) => `Synced ${w}`,
+    gTitle: 'Google', gOffSub: 'Not connected. Everything stays on this device.', gOnSub: (w) => `Connected to your Google account. ${w}`, gNever: 'Not synced yet', gLast: (w) => `Synced ${w}`,
     gErrSub: (e) => (e === 'offline' ? 'Offline right now. Changes go up when you are back.' : `Error: ${e}`), gConnect: 'Connect', gSyncNow: 'Sync now', gDisconnect: 'Disconnect',
     gPastePh: 'Paste the connect link here', gConnecting: 'Connecting…', gConnected: 'Connected to Google.', gBad: 'That link is not valid', gFail: 'Could not connect. Check the link and the internet.',
-    gOffQ: 'Disconnect Google? What is already in Google stays there; from now on everything stays on this phone only.', gOff: 'Disconnected from Google', gWipeKeep: 'Deleted from this phone. What is in Google stays there, and Google is disconnected.',
+    gOffQ: 'Disconnect Google? What is already in Google stays there; from now on everything stays on this device only.', gOff: 'Disconnected from Google', gWipeKeep: 'Deleted from this device. What is in Google stays there, and Google is disconnected.',
     gAgenda: 'In your calendar', gNow: 'just now', gMinAgo: (n) => `${n} min ago`, gAt: (h) => `at ${h}`,
     fRep: 'Repeats', rNone: "Doesn't repeat", rD: 'Every day', rW: 'Every week', rW2: 'Every 2 weeks', rM: 'Every month', rM1: 'Start of every month', rMEnd: 'End of every month', rY: 'Every year',
     rN: (n, u) => `Every ${n} ${{ d: 'days', w: 'weeks', m: 'months', y: 'years' }[u]}`, rWd: (w) => `Every ${w}`, rDom: (d) => `Monthly on the ${d}`, nextRep: (x) => `Next: ${x}`,
@@ -418,7 +437,7 @@ const STR = {
     dayClear: 'Nothing on this day.', openDay: 'Open the day', byTime: 'By time', byArea: 'By area', noArea: 'No area', stToday: 'Today', stLate: 'Overdue', stDone: 'Done',
     privacyG: 'Connected to Google: tasks and shopping are also kept in your Google Tasks, and your calendar is shown here. Only what you choose goes into the calendar. All through a script that runs only in your own account.', sNotifySubNative: 'Reminders and nags ring even when the app is closed.',
     sVer: (n) => `Version ${n}`, sVerSub: 'The app updates itself, with no reinstall. Your tasks stay.', upCheck: 'Check for update', upNone: 'This is the newest version ✓', upGo: 'Updating…', upBusy: 'Checking…', upErr: 'No connection, try again',
-    cal: 'Calendar', inGcal: 'Also put it in Google Calendar', nextWeek: 'Next week', noDateBtn: 'No date', allToday: 'All to today', until: 'until', addTo: (x) => `Add to ${x}…`
+    cal: 'Calendar', inGcal: 'Also put it in Google Calendar', nextWeek: 'Next week', noDateBtn: 'No date', allToday: 'All to today', until: 'until', addTo: (x) => `Add to ${x}…`, sideCal: 'Calendar', sideToday: 'Today'
   }
 };
 const t = (k, ...a) => { const v = STR[S.settings.ui][k]; return typeof v === 'function' ? v(...a) : v; };
@@ -903,7 +922,7 @@ let nPerm = 'prompt';
 // The Android app carries its own copy of this page. When the site has a newer one, the app downloads it, checks it
 // against the published checksum, and switches to it the next time the app is in the background (or when asked in
 // Settings). Same app, same storage: tasks and settings stay. Only a change to the Android shell itself needs an APK.
-const BUILD = 11;
+const BUILD = 12;
 const SITE = 'https://ronrazielx-lab.github.io/seder/';
 const NWebView = plug('WebView');
 let upReady = null, upLast = 0, upBusy = false;
@@ -1264,7 +1283,9 @@ function viewAll() {
 let tview = ['day', 'week', 'month'].includes(S.meta.tview) ? S.meta.tview : 'month', cur = +sod(new Date()), groupBy = S.meta.groupBy || 'time';
 const todayMs = () => +sod(new Date());
 const fmtD = (ms, o) => new Intl.DateTimeFormat(loc(), o).format(ms);
-const wkStart = (ms) => { const d = sod(ms), first = S.settings.ui === 'he' ? 0 : 1; return +addDays(d, -((d.getDay() - first + 7) % 7)); };
+// The week starts on Sunday in Hebrew and for anyone whose clock is on Israel time, whatever the app's language.
+const SUN_FIRST = /Jerusalem|Tel_Aviv/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '');
+const wkStart = (ms) => { const d = sod(ms), first = S.settings.ui === 'he' || SUN_FIRST ? 0 : 1; return +addDays(d, -((d.getDay() - first + 7) % 7)); };
 const tasksOn = (ms) => S.items.filter((i) => i.type === 'task' && !i.done && i.due != null && +sod(i.due) === ms).sort(byDue);
 const colorOf = (i) => (isLate(i) ? 'var(--late)' : (i.cat && catOf(i.cat) || {}).c || 'var(--c-task)');
 const dayName = (ms) => { const d = dayDiff(ms); return d === 0 ? t('today') : d === 1 ? t('tomorrow') : d === -1 ? t('yesterday') : fmtD(ms, { weekday: 'long' }); };
@@ -1408,7 +1429,11 @@ function render() {
   $('#hdrExtra').innerHTML = hdrExtra();
   $('#tabs').innerHTML = tb('today', 'sun') + tb('cal', 'cal2') + `<button class="mic" data-act="mic" aria-label="${t('mic')}">${ic('mic', 30)}</button>` + tb('tasks', 'tasks', lateN) + tb('shop', 'cart', shopN, true);
   $('#view').innerHTML = query ? viewSearch() : { today: viewToday, cal: viewCal, tasks: viewAll, shop: viewShop, notes: viewNotes }[tab]();
+  // On a computer screen there is room for two things: next to the calendar comes today, next to anything else the calendar.
+  $('#side').innerHTML = !WIDE.matches ? '' : tab === 'cal' && !query ? `<h2 class="sidehd">${t('sideToday')}</h2>` + viewToday() : `<h2 class="sidehd">${t('sideCal')}</h2>` + viewMonth();
 }
+const WIDE = matchMedia('(min-width: 1000px)');
+WIDE.addEventListener('change', () => render());
 
 /* ───────────── toast ───────────── */
 let toastTimer = null;
