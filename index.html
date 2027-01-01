@@ -195,7 +195,9 @@ header.top .iconbtn{background:color-mix(in srgb,var(--hdr-ink) 14%,transparent)
 #hdrExtra{flex:1 0 100%}
 #hdrExtra:empty{display:none}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.stat{background:color-mix(in srgb,var(--hdr-ink) 12%,transparent);border-radius:12px;padding:8px 12px;text-align:start;color:var(--hdr-ink)}
+.stat{background:color-mix(in srgb,var(--hdr-ink) 12%,transparent);border-radius:12px;padding:8px 12px;text-align:start;color:var(--hdr-ink);font:inherit;width:100%}
+.stat:active{transform:scale(.97)}
+.stat[aria-pressed="true"]{background:color-mix(in srgb,var(--hdr-ink) 26%,transparent);outline:2px solid color-mix(in srgb,var(--hdr-ink) 60%,transparent)}
 .stat b{display:block;font-size:24px;line-height:1.15;font-variant-numeric:tabular-nums}
 .stat span{font-size:12px;opacity:.82;display:inline-flex;align-items:center;gap:5px}
 .stat span::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--sc)}
@@ -403,7 +405,7 @@ const STR = {
     cx_queued: 'ממתין ל-Codex', cx_working: 'Codex מכין', cx_ready: 'מוכן', cx_failed: 'Codex נכשל', gptAsk: (x) => `עזור לי להכין את זה: ${x}`, gptDue: 'עד', gptCopied: 'הבקשה הועתקה. הדביקו ב-ChatGPT.',
     sAi: 'הבנה חכמה (OpenAI)', sAiSub: 'אופציונלי: מפתח API אישי. מה שאומרים נשלח ל-OpenAI בחשבון שלך כדי להבין אותו טוב יותר. בלי מפתח, ההבנה נעשית בטלפון.', sAiPh: 'מפתח API (sk-…)', aiOn: 'פעיל', thinking: 'רגע…', widgetEmpty: 'היום פנוי ✨',
     vDay: 'יום', vWeek: 'שבוע', vMonth: 'חודש', prev: 'הקודם', next: 'הבא', schedule: 'לו״ז', anytime: 'במהלך היום', freeDay: 'פנוי',
-    dayClear: 'אין כלום ביום הזה.', openDay: 'לתצוגת היום', byTime: 'לפי זמן', byArea: 'לפי תחום', noArea: 'בלי תחום', stToday: 'להיום', stLate: 'באיחור', stDone: 'בוצעו',
+    dayClear: 'אין כלום ביום הזה.', openDay: 'לתצוגת היום', byTime: 'לפי זמן', byArea: 'לפי תחום', noArea: 'בלי תחום', stToday: 'להיום', stLate: 'באיחור', stDone: 'בוצעו', tfAll: 'הצג הכול', tfNone: 'אין כאן כלום.',
     privacyG: 'מחובר ל-Google: משימות וקניות נשמרות גם ב-Google Tasks שלך, והיומן שלך מוצג כאן. ליומן נכנס רק מה שתבחרו. הכל דרך סקריפט שרץ בחשבון שלך בלבד.', sNotifySubNative: 'תזכורות ונדנודים מצלצלים גם כשהאפליקציה סגורה.',
     sVer: (n) => `גרסה ${n}`, sVerSub: 'האפליקציה מתעדכנת לבד, בלי להתקין מחדש. המשימות נשארות.', upCheck: 'בדיקת עדכון', upNone: 'זו הגרסה הכי חדשה ✓', upGo: 'מעדכן…', upBusy: 'בודק…', upErr: 'אין חיבור, נסו שוב',
     cal: 'יומן', inGcal: 'להכניס גם ליומן Google', nextWeek: 'שבוע הבא', noDateBtn: 'בלי תאריך', allToday: 'הכל להיום', until: 'עד', addTo: (x) => `להוסיף ל-${x}…`, sideCal: 'יומן', sideToday: 'היום',
@@ -457,7 +459,7 @@ const STR = {
     cx_queued: 'Waiting for Codex', cx_working: 'Codex is on it', cx_ready: 'Ready', cx_failed: 'Codex failed', gptAsk: (x) => `Help me prepare this: ${x}`, gptDue: 'Due', gptCopied: 'Request copied. Paste it in ChatGPT.',
     sAi: 'Smart understanding (OpenAI)', sAiSub: 'Optional: your own API key. What you say is sent to OpenAI on your account so it is understood better. Without a key, understanding happens on the phone.', sAiPh: 'API key (sk-…)', aiOn: 'On', thinking: 'One moment…', widgetEmpty: 'Your day is clear ✨',
     vDay: 'Day', vWeek: 'Week', vMonth: 'Month', prev: 'Previous', next: 'Next', schedule: 'Schedule', anytime: 'Any time', freeDay: 'Free',
-    dayClear: 'Nothing on this day.', openDay: 'Open the day', byTime: 'By time', byArea: 'By area', noArea: 'No area', stToday: 'Today', stLate: 'Overdue', stDone: 'Done',
+    dayClear: 'Nothing on this day.', openDay: 'Open the day', byTime: 'By time', byArea: 'By area', noArea: 'No area', stToday: 'Due today', stLate: 'Overdue', stDone: 'Done today', tfAll: 'Show all', tfNone: 'Nothing here.',
     privacyG: 'Connected to Google: tasks and shopping are also kept in your Google Tasks, and your calendar is shown here. Only what you choose goes into the calendar. All through a script that runs only in your own account.', sNotifySubNative: 'Reminders and nags ring even when the app is closed.',
     sVer: (n) => `Version ${n}`, sVerSub: 'The app updates itself, with no reinstall. Your tasks stay.', upCheck: 'Check for update', upNone: 'This is the newest version ✓', upGo: 'Updating…', upBusy: 'Checking…', upErr: 'No connection, try again',
     cal: 'Calendar', inGcal: 'Also put it in Google Calendar', nextWeek: 'Next week', noDateBtn: 'No date', allToday: 'All to today', until: 'until', addTo: (x) => `Add to ${x}…`, sideCal: 'Calendar', sideToday: 'Today',
@@ -849,6 +851,8 @@ function handle(raw, voice) {
   if (tab === 'chat' && !query) return chatSend(raw);
   const c = command(raw);
   if (c && runCommand(c, voice) !== false) return;
+  // On the shopping screen everything typed or said is a shopping item, never a task.
+  if (tab === 'shop' && !query) { const p = classify(raw); return applyParsed(p.type === 'shop' ? p : classify((HEB.test(raw) ? 'לקנות ' : 'buy ') + raw)); }
   const noDate = NOLIST_RE.test(raw);
   if (noDate) raw = raw.replace(NOLIST_RE, ' ').replace(/\s+/g, ' ').trim();
   const cal = !!G && CAL_RE.test(raw);
@@ -953,7 +957,7 @@ let nPerm = 'prompt';
 // The Android app carries its own copy of this page. When the site has a newer one, the app downloads it, checks it
 // against the published checksum, and switches to it the next time the app is in the background (or when asked in
 // Settings). Same app, same storage: tasks and settings stay. Only a change to the Android shell itself needs an APK.
-const BUILD = 13;
+const BUILD = 14;
 const SITE = 'https://ronrazielx-lab.github.io/seder/';
 const NWebView = plug('WebView');
 let upReady = null, upLast = 0, upBusy = false;
@@ -1243,8 +1247,8 @@ async function importFile(file) {
 
 /* ───────────── rendering ───────────── */
 const $ = (q) => document.querySelector(q);
-let tab = 'today', query = '', showDone = false, flashIds = [], catFilter = '';
-function go(name) { if (name === 'cal' && tab === 'cal') cur = todayMs(); tab = name; query = ''; $('#searchInput').value = ''; $('#searchBar').hidden = true; render(); if (name === 'chat') { chatBottom(); chatPoll(); } else window.scrollTo(0, 0); }
+let tab = 'today', query = '', showDone = false, flashIds = [], catFilter = '', tfilter = '';
+function go(name) { if (name === 'cal' && tab === 'cal') cur = todayMs(); tab = name; tfilter = ''; query = ''; $('#searchInput').value = ''; $('#searchBar').hidden = true; render(); if (name === 'chat') { chatBottom(); chatPoll(); } else window.scrollTo(0, 0); }
 let flashTimer = null;
 function flash(ids) { flashIds = ids; clearTimeout(flashTimer); flashTimer = setTimeout(() => { flashIds = []; render(); }, 1600); render(); }
 
@@ -1282,6 +1286,14 @@ function viewToday() {
   const pinned = S.items.filter((i) => i.type === 'note' && i.pinned);
   const shopN = S.items.filter((i) => i.type === 'shop' && !i.done).length;
   const day = dayParts(tod);
+  if (tfilter) { // one of the three numbers at the top was tapped: show just those
+    const list = tfilter === 'late' ? late : tfilter === 'today' ? tasks.filter((i) => i.due != null && dayDiff(i.due) === 0)
+      : S.items.filter((i) => i.done && i.doneAt && dayDiff(i.doneAt) === 0).sort((a, b) => b.doneAt - a.doneAt);
+    const title = t({ late: 'stLate', today: 'stToday', done: 'stDone' }[tfilter]);
+    const all = `<button data-act="tf" data-f="">${t('tfAll')}</button>`;
+    return list.length ? group(title, list, tfilter === 'late' ? 'late' : tfilter === 'today' ? 'g-today' : '', all)
+      : `<section class="grp"><h2>${title}<span class="sp"></span>${all}</h2></section><div class="empty"><div class="big">${t('tfNone')}</div></div>`;
+  }
   let h = revCard() + group(t('late'), late, 'late', lateBtn()) + day.split();
   if (!late.length && !day.n) h += `<div class="empty"><div class="big">${t('emptyToday')}</div></div>`;
   h += group(t('upcoming'), soon, 'g-week');
@@ -1401,7 +1413,8 @@ function hdrExtra() {
   if (tab !== 'today') return '';
   const tasks = openTasks(), late = tasks.filter((i) => i.due != null && dayDiff(i.due) < 0).length, today = tasks.filter((i) => i.due != null && dayDiff(i.due) === 0).length, dn = doneTodayN();
   const all = late + today + dn, w = (n) => (all ? (100 * n) / all : 0);
-  return `<div class="stats"><div class="stat" style="--sc:var(--sky)"><b>${today}</b><span>${t('stToday')}</span></div><div class="stat" style="--sc:var(--late)"><b>${late}</b><span>${t('stLate')}</span></div><div class="stat" style="--sc:var(--ok)"><b>${dn}</b><span>${t('stDone')}</span></div></div>` +
+  const st = (f, n, c, l) => `<button class="stat" data-act="tf" data-f="${f}" aria-pressed="${tfilter === f}" style="--sc:var(${c})"><b>${n}</b><span>${t(l)}</span></button>`;
+  return `<div class="stats">${st('today', today, '--sky', 'stToday')}${st('late', late, '--late', 'stLate')}${st('done', dn, '--ok', 'stDone')}</div>` +
     (all ? `<div class="battery" aria-hidden="true"><i style="width:${w(dn)}%;background:var(--ok)"></i><i style="width:${w(today)}%;background:var(--sky)"></i><i style="width:${w(late)}%;background:var(--late)"></i></div>` : '');
 }
 function viewShop() {
@@ -1920,6 +1933,7 @@ document.addEventListener('click', (e) => {
     case 'edit': if (it) openEdit(id); break;
     case 'pin': if (it) { it.pinned = !it.pinned; commit(); if (sheet.open && editId) openEdit(editId); } break;
     case 'cat': catFilter = b.dataset.cat; render(); break;
+    case 'tf': tfilter = tfilter === b.dataset.f ? '' : b.dataset.f; render(); window.scrollTo(0, 0); break;
     case 'view': tview = b.dataset.v; S.meta.tview = tview; save(); render(); window.scrollTo(0, 0); break;
     case 'nav': navMove(+b.dataset.dir); break;
     case 'nav-today': cur = todayMs(); render(); break;
